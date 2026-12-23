@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sheetlog: version history for Excel files on your own computer</title>
+  <meta name="description" content="Sheetlog keeps every save of your Excel files, shows what changed in plain words, and takes you back any time. Free, open source, and your files stay on your computer." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b352b" />
+  <link rel="canonical" href="https://sheetlog.stanleyowen.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Sheetlog: every save, kept" />
+  <meta property="og:description" content="Version history for Excel files on your own computer. See what changed in plain words, and go back any time." />
+  <meta property="og:url" content="https://sheetlog.stanleyowen.com/" />
+  <meta property="og:image" content="https://sheetlog.stanleyowen.com/share.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<div class="hero">
+  <header class="wrap">
+    <a class="logo" href="#main">
+      <svg viewBox="200 200 624 624" width="34" height="34" aria-hidden="true"><rect x="352" y="232" width="440" height="440" rx="56" fill="#5fa48f"/><rect x="292" y="292" width="440" height="440" rx="56" fill="#a5d2c1"/><rect x="232" y="352" width="440" height="440" rx="56" fill="#fff"/><path d="M232 500h440M232 646h440M379 352v440M525 352v440" stroke="#14594a" stroke-width="22"/><rect x="390" y="511" width="124" height="124" fill="#f0a53a"/></svg>
+      Sheetlog
+    </a>
+    <nav aria-label="Page">
+      <a href="#changes">What it shows</a>
+      <a href="#restore">Going back</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <a class="button quiet" href="#download">Download</a>
+  </header>
+
+  <main id="main" class="wrap opening">
+    <div>
+      <h1>Every save, kept.</h1>
+      <p class="lead">Sheetlog keeps a version each time you save an Excel file. It tells you what changed in plain words, and takes you back any time.</p>
+      <p class="actions"><a class="button" href="#download">Download free</a> <a class="text" href="https://github.com/stanleyowen/sheetlog">See the source code</a></p>
+      <p class="fine">For Mac, Windows and Linux. No account needed.</p>
+    </div>
+
+    <fieldset class="demo">
+      <legend class="sr">Try it: choose a version of this sample budget</legend>
+      <input type="radio" name="version" id="v1" /><input type="radio" name="version" id="v2" /><input type="radio" name="version" id="v3" checked />
+      <div class="stack">
+        <i></i><i></i>
+        <div class="sheet">
+          <p class="name">Budget 2026.xlsx <span>Sample data</span></p>
+          <div class="states">
+            <div class="state s1">
+              <p class="said">The first version kept</p>
+              <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">Q3</th><th scope="col">Q4</th><th scope="col">Year</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Salaries</th><td>188,000</td><td>188,000</td><td>740,000</td></tr>
+                  <tr><th scope="row">Office rent</th><td>36,000</td><td>36,000</td><td>144,000</td></tr>
+                  <tr><th scope="row">Software</th><td>11,200</td><td>11,200</td><td>42,000</td></tr>
+                  <tr><th scope="row">Marketing</th><td>18,000</td><td>27,000</td><td>82,000</td></tr>
+                  <tr><th scope="row">Travel</th><td>5,100</td><td>6,900</td><td>25,600</td></tr>
+                </tbody>
+              </table>
+              <p class="bar">Nothing earlier to compare with</p>
+            </div>
+            <div class="state s2">
+              <p class="said">1 cell edited</p>
+              <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">Q3</th><th scope="col">Q4</th><th scope="col">Year</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Salaries</th><td>188,000</td><td>188,000</td><td>740,000</td></tr>
+                  <tr><th scope="row">Office rent</th><td>36,000</td><td>36,000</td><td>144,000</td></tr>
+                  <tr><th scope="row">Software</th><td>11,200</td><td>11,200</td><td>42,000</td></tr>
+                  <tr><th scope="row">Marketing</th><td class="edit"><del>18,000</del> <ins>24,500</ins></td><td>27,000</td><td>88,500</td></tr>
+                  <tr><th scope="row">Travel</th><td>5,100</td><td>6,900</td><td>25,600</td></tr>
+                </tbody>
+              </table>
+              <p class="bar">Before <b>18,000</b> Now <b>24,500</b></p>
+            </div>
+            <div class="state s3">
+              <p class="said">1 formula replaced by a typed value, 1 row added</p>
+              <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">Q3</th><th scope="col">Q4</th><th scope="col">Year</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Salaries</th><td>188,000</td><td>188,000</td><td>740,000</td></tr>
+                  <tr><th scope="row">Office rent</th><td>36,000</td><td>36,000</td><td>144,000</td></tr>
+                  <tr><th scope="row">Software</th><td>11,200</td><td>11,200</td><td class="alert"><del>42,000</del> <ins>40,000</ins></td></tr>
+                  <tr><th scope="row">Marketing</th><td>24,500</td><td>27,000</td><td>88,500</td></tr>
+                  <tr><th scope="row">Travel</th><td>5,100</td><td>6,900</td><td>25,600</td></tr>
+                  <tr class="new"><th scope="row">Training</th><td>0</td><td>3,500</td><td>7,000</td></tr>
+                </tbody>
+              </table>
+              <p class="bar">Before <b>=SUM(B4:E4)</b> Now <b>40,000</b></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rail">
+        <label for="v1"><b>Yesterday, 12:32</b> Budi</label>
+        <label for="v2"><b>Today, 11:32</b> Budi</label>
+        <label for="v3"><b>Today, 14:20</b> Dewi</label>
+      </div>
+    </fieldset>
+  </main>
+</div>
+
+<section class="names">
+  <div class="wrap">
+    <ul>
+      <li><del>Budget 2026 final</del></li>
+      <li><del>Budget 2026 final_v2</del></li>
+      <li><del>Budget 2026 final_v3_REAL</del></li>
+      <li>Budget 2026 <span>with its whole history</span></li>
+    </ul>
+    <div>
+      <h2>One file is enough</h2>
+      <p>Excel only keeps version history for files in OneDrive or SharePoint. Files on a hard drive, a USB drive, a shared office folder or another cloud get none, so people save copy after copy and still can’t tell what changed.</p>
+      <p>Choose a folder and Sheetlog gives those files a history. Then keep using Excel as you always have.</p>
+    </div>
+  </div>
+</section>
+
+<section class="changes" id="changes">
+  <div class="wrap">
+    <h2>It says what changed, then shows you where</h2>
+    <picture>
+      <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="./app-dark-small.webp" width="912" height="855" />
+      <source media="(max-width: 700px)" srcset="./app-light-small.webp" width="912" height="855" />
+      <source media="(prefers-color-scheme: dark)" srcset="./app-dark.webp 1300w, ./app-dark@2x.webp 2600w" sizes="(max-width: 1320px) 90vw, 1200px" />
+      <img src="./app-light.webp" srcset="./app-light.webp 1300w, ./app-light@2x.webp 2600w" sizes="(max-width: 1320px) 90vw, 1200px" width="1300" height="700" loading="lazy" decoding="async" alt="Sheetlog comparing two versions of a budget: one formula replaced by a typed value, three cells edited and one row added, each marked in the grid" />
+    </picture>
+    <div class="three">
+      <div><h3>Costly slips stand out</h3><p>Formulas that someone typed over, and cells that now show an error, are listed first.</p></div>
+      <div><h3>Moved rows stay calm</h3><p>Insert, sort or move rows and only the real changes are marked, not everything below them.</p></div>
+      <div><h3>You see who saved it</h3><p>Each version carries the name Excel stored in the file, whenever there is one.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="restore" id="restore">
+  <div class="wrap">
+    <div class="ways">
+      <h2>Going back never costs you anything</h2>
+      <div><h3>Save as a copy</h3><p>The old version is saved as a new file in the same folder. The one you have now isn’t touched.</p></div>
+      <div><h3>Replace the file</h3><p>Today’s version is kept first, so you can undo it. If the file is open in Excel, Sheetlog asks you to close it.</p></div>
+    </div>
+    <h3>How long versions stay</h3>
+    <ol class="keep">
+      <li><b>First 30 days</b> Every version</li>
+      <li><b>Up to a year</b> One a day</li>
+      <li><b>After that</b> One a month</li>
+    </ol>
+    <p class="after">The latest version always stays. So does any you name, such as “Sent to tax office”.</p>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="wrap">
+    <h2>Your spreadsheets stay on your computer</h2>
+    <ul>
+      <li><h3>Nothing is uploaded</h3><p>There is no account and no tracking. The app works without the internet.</p></li>
+      <li><h3>Macros never run</h3><p>Sheetlog only reads files. It doesn’t run macros or formulas, or follow links inside them.</p></li>
+      <li><h3>Anyone can check</h3><p>All of the code is public, under the GNU AGPL 3.0 license.</p></li>
+    </ul>
+    <p class="honest"><b>Good to know:</b> Sheetlog is not a backup. Versions are kept on the same computer as your files and aren’t separately encrypted, so keep backing up as usual.</p>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+    <div>
+      <h2>Download Sheetlog</h2>
+      <p>Version 0.1.0, an early version. Free to use, at home or at work.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_universal.dmg"><b>Mac</b> <span>Apple and Intel</span> <em>12 MB</em></a></li>
+      <li><a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_x64-setup.exe"><b>Windows</b> <span>Most computers</span> <em>5 MB</em></a></li>
+      <li><a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_arm64-setup.exe"><b>Windows on ARM</b> <span>Snapdragon computers</span> <em>4 MB</em></a></li>
+      <li><a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.AppImage"><b>Linux</b> <span>AppImage</span> <em>86 MB</em></a></li>
+      <li><a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.deb"><b>Ubuntu and Debian</b> <span>.deb package</span> <em>8 MB</em></a></li>
+    </ul>
+    <div class="first">
+      <h3>Opening it the first time</h3>
+      <p>The app isn’t signed with a paid certificate yet, so your computer will warn you. Only continue if you downloaded it from this page.</p>
+      <p><b>Mac:</b> open Sheetlog once and close the warning. Then go to System Settings, Privacy &amp; Security, and choose Open Anyway.</p>
+      <p><b>Windows:</b> choose More info, then Run anyway.</p>
+      <p>Tested by hand on a Mac and on Windows 11 (ARM). The other versions pass the same automatic tests. You can <a href="https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/SHA256SUMS.txt">check your download</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="questions" id="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div>
+      <details><summary>Do I have to change how I use Excel?</summary><p>No. Save as you always do. Sheetlog runs quietly in the background and you open it only when you want to look back.</p></details>
+      <details><summary>Which files does it work with?</summary><p>.xlsx and .xlsm. Files with a password are kept and can be restored, but not compared.</p></details>
+      <details><summary>Can it bring back saves from before I installed it?</summary><p>No. History starts when you add a folder. If you have old copies such as final_v2, Sheetlog can add them to the timeline of the file they came from.</p></details>
+      <details><summary>How soon is a save kept?</summary><p>Usually within a few seconds, and within about a minute for large or slow folders. Two saves in between become one version.</p></details>
+      <details><summary>Can I see versions inside Excel?</summary><p>There is an optional side panel, but it is experimental. It sends encrypted messages through a small server that stores nothing. The encryption hasn’t been independently reviewed, so don’t use the panel with sensitive files. <a href="https://github.com/stanleyowen/sheetlog/blob/main/docs/excel-panel.md">Read how it works</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="logo">Sheetlog</p>
+    <nav aria-label="More">
+      <a href="https://github.com/stanleyowen/sheetlog">Source code</a>
+      <a href="https://github.com/stanleyowen/sheetlog/issues">Report a problem</a>
+      <a href="https://github.com/stanleyowen/sheetlog/blob/main/LICENSE">License</a>
+    </nav>
+    <p>© 2026 Stanley Owen. Excel is a trademark of Microsoft. Sheetlog isn’t connected with Microsoft.</p>
+  </div>
+</footer>
+</body>
+</html>
