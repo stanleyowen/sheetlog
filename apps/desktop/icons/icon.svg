@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<rect x="64" y="64" width="896" height="896" rx="200" fill="#14594a"/>
-<rect x="352" y="232" width="440" height="440" rx="56" fill="#5fa48f"/>
-<rect x="292" y="292" width="440" height="440" rx="56" fill="#a5d2c1"/>
-<rect x="232" y="352" width="440" height="440" rx="56" fill="#fff"/>
-<path d="M232 500h440M232 646h440M379 352v440M525 352v440" stroke="#14594a" stroke-width="22"/>
-<rect x="390" y="511" width="124" height="124" fill="#f0a53a"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="896" height="896" x="64" y="64" fill="#14594a" rx="200"/><rect width="440" height="440" x="352" y="232" fill="#5fa48f" rx="56"/><rect width="440" height="440" x="292" y="292" fill="#a5d2c1" rx="56"/><rect width="440" height="440" x="232" y="352" fill="#fff" rx="56"/><path stroke="#14594a" stroke-width="22" d="M232 500h440M232 646h440M379 352v440M525 352v440"/><rect width="124" height="124" x="390" y="511" fill="#f0a53a"/></svg>
