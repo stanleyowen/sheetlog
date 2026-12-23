@@ -10,6 +10,8 @@ import { createRelay, limitKeys } from '../src/server.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'relay-'));
 writeFileSync(join(dir, 'panel.html'), '<!doctype html>panel');
+mkdirSync(join(dir, 'site'));
+writeFileSync(join(dir, 'site', 'index.html'), '<!doctype html>site');
 writeFileSync(join(dir, 'secret.env'), 'no');
 writeFileSync(join(dir, '.hidden.js'), 'no');
 const elsewhere = mkdtempSync(join(tmpdir(), 'elsewhere-'));
@@ -92,13 +94,16 @@ test('limits connections from one address', async () => {
   await settle();
 });
 
-test('serves only the panel files, with strict headers', async () => {
+test('serves only the panel and the website, with strict headers', async () => {
   const get = (p: string) => fetch(`http://${base}${p}`);
   const page = await get('/panel.html');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy') ?? '', /default-src 'none'.*connect-src 'self' wss:\/\/sheetlog\.example\.com/);
-  for (const p of ['/secret.env', '/../package.json', '/%2e%2e/package.json', '/.hidden.js', '/linked/other.js']) assert.equal((await get(p)).status, 404, p);
-  assert.equal(await (await get('/')).text(), '<!doctype html>panel');
+  for (const p of ['/secret.env', '/../package.json', '/%2e%2e/package.json', '/.hidden.js', '/linked/other.js', '/site/index.html']) assert.equal((await get(p)).status, 404, p);
+  const site = await get('/');
+  assert.equal(await site.text(), '<!doctype html>site');
+  assert.doesNotMatch(site.headers.get('content-security-policy') ?? 'script-src', /script-src|connect-src|https:/);
+  assert.match(site.headers.get('content-security-policy') ?? '', /default-src 'none'.*frame-ancestors 'none'/);
   assert.match((await get('/assets/panel.js')).headers.get('cache-control') ?? '', /immutable/);
   assert.match(await (await get('/manifest.xml')).text(), /<SourceLocation DefaultValue="https:\/\/sheetlog\.example\.com\/panel\.html"/);
   assert.equal((await fetch(`http://${base}/panel.html`, { method: 'POST' })).status, 405);

@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Sheetlog", "width": 1200, "height": 780, "minWidth": 420, "minHeight": 480, "visible": false }
+      { "label": "main", "title": "Sheetlog", "width": 1200, "height": 780, "minWidth": 420, "minHeight": 480, "preventOverflow": true, "visible": false }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
@@ -22,6 +22,8 @@
     "active": true,
     "targets": ["app", "dmg", "nsis"],
     "category": "Productivity",
+    "resources": { "../../LICENSE": "LICENSE.txt", "../../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt" },
+    "macOS": { "signingIdentity": "-" },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
   }
 }
