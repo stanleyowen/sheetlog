@@ -118,6 +118,8 @@ cargo build -p sheetlog-link --example echo
 cd apps/relay && npm install && npm test
 ```
 
+After changing dependencies, run `python3 scripts/notices.py` to update the library notices.
+
 In development builds, set `SHEETLOG_DATA=/some/folder` to keep test history apart from your own.
 
 | Path | What it does |
@@ -135,3 +137,5 @@ In development builds, set `SHEETLOG_DATA=/some/folder` to keep test history apa
 Copyright © 2026 Stanley Owen. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 You may use, change and share Sheetlog, including commercially. If you share a changed version, or let people use one over a network, you must offer them its source code under the same license. It comes without any warranty.
+
+The libraries it includes are listed with their licenses in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
