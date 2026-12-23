@@ -40,7 +40,7 @@
     <div>
       <h1>Every save, kept.</h1>
       <p class="lead">Sheetlog keeps a version each time you save an Excel file. It tells you what changed in plain words, and takes you back any time.</p>
-      <p class="actions"><a class="button" href="#download">Download free</a> <a class="text" href="https://github.com/stanleyowen/sheetlog">See the source code</a></p>
+      <p class="actions"><a class="button" href="#download">Download free</a> <a class="text" href="#film">Watch the film, 50 seconds</a></p>
       <p class="fine">For Mac, Windows and Linux. No account needed.</p>
     </div>
 
@@ -107,6 +107,20 @@
   </main>
 </div>
 
+<section class="film" id="film">
+  <div class="wrap">
+    <h2>See it in 50 seconds</h2>
+    <video controls playsinline preload="none" width="1920" height="1080" poster="./film.webp" aria-label="A 50-second film about Sheetlog, with music and no speech" aria-describedby="film-text">
+      <source src="./film.mp4" type="video/mp4" />
+      Your browser can’t play this film.
+    </video>
+    <details>
+      <summary>What happens in the film</summary>
+      <p id="film-text">Copies of one budget pile up: final, final_v2, final_v3_REAL. They are crossed out until one file is left. It is saved three times in Excel, and each save is kept behind it. Sheetlog marks what changed: a new row, and a formula that someone typed over. Then the file goes back to its first version while today’s stays safe. Last, the files sit inside a computer: no account, nothing uploaded, open source.</p>
+    </details>
+  </div>
+</section>
+
 <section class="names">
   <div class="wrap">
     <ul>
@@ -163,7 +177,7 @@
     <ul>
       <li><h3>Nothing is uploaded</h3><p>There is no account and no tracking. The app works without the internet.</p></li>
       <li><h3>Macros never run</h3><p>Sheetlog only reads files. It doesn’t run macros or formulas, or follow links inside them.</p></li>
-      <li><h3>Anyone can check</h3><p>All of the code is public, under the GNU AGPL 3.0 license.</p></li>
+      <li><h3>Anyone can check</h3><p><a href="https://github.com/stanleyowen/sheetlog">All of the code is public</a>, under the GNU AGPL 3.0 license.</p></li>
     </ul>
     <p class="honest"><b>Good to know:</b> Sheetlog is not a backup. Versions are kept on the same computer as your files and aren’t separately encrypted, so keep backing up as usual.</p>
   </div>
