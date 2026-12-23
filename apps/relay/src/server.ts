@@ -30,7 +30,7 @@ const FRAMES_PER_SECOND = 50;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8',
+  '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8',
 };
 
 /** Everything that can be served, read once at the start, so requests never touch the disk. */
@@ -47,9 +47,9 @@ function loadFiles(config: Config): Map<string, { body: Buffer; type: string; ca
     const path = `/${parts.join('/')}`;
     files.set(path, { body: readFileSync(full), type, cache: path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
   }
-  // The bare address shows the same page, which explains itself outside Excel.
-  const page = files.get('/panel.html');
-  if (page) files.set('/', page);
+  // The website is served at the bare address only.
+  const site = files.get('/site/index.html');
+  if (site) { files.set('/', site); files.delete('/site/index.html'); }
   files.set('/manifest.xml', { body: Buffer.from(manifest(config.publicUrl)), type: TYPES['.xml']!, cache: 'no-cache' });
   return files;
 }
@@ -70,10 +70,17 @@ function headers(config: Config): Record<string, string> {
   };
 }
 
+/** The website only shows text and pictures, so its page may not run or contact anything. */
+const SITE_POLICY = {
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
 export function createRelay(config: Config) {
   const rooms = new Rooms();
   const files = loadFiles(config);
   const common = headers(config);
+  const site = { ...common, ...SITE_POLICY };
   const perAddress = new Map<string, { open: number; bytes: TokenBucket }>();
   /** Each connection's answer to the last ping, which must echo a random value. */
   const alive = new Map<WebSocket, { ok: boolean; token: Buffer | null }>();
@@ -81,12 +88,12 @@ export function createRelay(config: Config) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME, maxFragments: MAX_PIECES, perMessageDeflate: false });
 
   const server = http.createServer((req, res) => {
+    const path = (req.url ?? '/').split('?')[0]!;
     const reply = (status: number, type: string, body: Buffer | string, cache = 'no-store') => {
-      res.writeHead(status, { ...common, 'Content-Type': type, 'Cache-Control': cache });
+      res.writeHead(status, { ...(path === '/' ? site : common), 'Content-Type': type, 'Cache-Control': cache });
       res.end(req.method === 'HEAD' ? undefined : body);
     };
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, TYPES['.html']!, 'Not allowed');
-    const path = (req.url ?? '/').split('?')[0]!;
     if (path === '/healthz') return reply(200, 'text/plain', 'ok');
     const file = files.get(path);
     return file ? reply(200, file.type, file.body, file.cache) : reply(404, 'text/plain', 'Not found');
