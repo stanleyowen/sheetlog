@@ -1,0 +1,479 @@
+{
+ "diff": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "changed",
+    "changed": true,
+    "counts": {
+     "edited": 1,
+     "formulas": 0,
+     "hardcoded": 0,
+     "recalculated": 0,
+     "renumbered": 0,
+     "rowsAdded": 0,
+     "rowsRemoved": 0,
+     "rowsMoved": 11,
+     "colsAdded": 0,
+     "colsRemoved": 0,
+     "newErrors": 0
+    },
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     },
+     {
+      "old": 3,
+      "new": 3,
+      "label": "C"
+     },
+     {
+      "old": 4,
+      "new": 4,
+      "label": "D"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "moved": false,
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "Name"
+       },
+       {
+        "d": "Price"
+       },
+       {
+        "d": "Qty"
+       },
+       {
+        "d": "Total"
+       }
+      ]
+     },
+     {
+      "t": "gap",
+      "n": 2
+     },
+     {
+      "t": "same",
+      "moved": true,
+      "old": 11,
+      "new": 4,
+      "cells": [
+       {
+        "d": "Item 9"
+       },
+       {
+        "d": "28"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "28",
+        "f": "B4*C4"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": true,
+      "old": 10,
+      "new": 5,
+      "cells": [
+       {
+        "d": "Item 8"
+       },
+       {
+        "d": "25"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "0",
+        "f": "B5*C5"
+       }
+      ]
+     },
+     {
+      "t": "changed",
+      "moved": true,
+      "old": 9,
+      "new": 6,
+      "cells": [
+       {
+        "d": "Item 7"
+       },
+       {
+        "d": "5000",
+        "o": "22",
+        "k": "edit"
+       },
+       {
+        "d": "3"
+       },
+       {
+        "d": "66",
+        "f": "B6*C6"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": true,
+      "old": 8,
+      "new": 7,
+      "cells": [
+       {
+        "d": "Item 6"
+       },
+       {
+        "d": "19"
+       },
+       {
+        "d": "2"
+       },
+       {
+        "d": "38",
+        "f": "B7*C7"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": true,
+      "old": 7,
+      "new": 8,
+      "cells": [
+       {
+        "d": "Item 5"
+       },
+       {
+        "d": "16"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "16",
+        "f": "B8*C8"
+       }
+      ]
+     },
+     {
+      "t": "gap",
+      "n": 5
+     }
+    ],
+    "changedRows": 1,
+    "truncated": false,
+    "highlights": []
+   }
+  ]
+ },
+ "preview": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "same",
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     },
+     {
+      "old": 3,
+      "new": 3,
+      "label": "C"
+     },
+     {
+      "old": 4,
+      "new": 4,
+      "label": "D"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "Name"
+       },
+       {
+        "d": "Price"
+       },
+       {
+        "d": "Qty"
+       },
+       {
+        "d": "Total"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 2,
+      "new": 2,
+      "cells": [
+       {
+        "d": "Item 11"
+       },
+       {
+        "d": "34"
+       },
+       {
+        "d": "3"
+       },
+       {
+        "d": "102",
+        "f": "B2*C2"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "Item 10"
+       },
+       {
+        "d": "31"
+       },
+       {
+        "d": "2"
+       },
+       {
+        "d": "62",
+        "f": "B3*C3"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 4,
+      "new": 4,
+      "cells": [
+       {
+        "d": "Item 9"
+       },
+       {
+        "d": "28"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "28",
+        "f": "B4*C4"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 5,
+      "new": 5,
+      "cells": [
+       {
+        "d": "Item 8"
+       },
+       {
+        "d": "25"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "0",
+        "f": "B5*C5"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 6,
+      "new": 6,
+      "cells": [
+       {
+        "d": "Item 7"
+       },
+       {
+        "d": "5000"
+       },
+       {
+        "d": "3"
+       },
+       {
+        "d": "66",
+        "f": "B6*C6"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 7,
+      "new": 7,
+      "cells": [
+       {
+        "d": "Item 6"
+       },
+       {
+        "d": "19"
+       },
+       {
+        "d": "2"
+       },
+       {
+        "d": "38",
+        "f": "B7*C7"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 8,
+      "new": 8,
+      "cells": [
+       {
+        "d": "Item 5"
+       },
+       {
+        "d": "16"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "16",
+        "f": "B8*C8"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 9,
+      "new": 9,
+      "cells": [
+       {
+        "d": "Item 4"
+       },
+       {
+        "d": "13"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "0",
+        "f": "B9*C9"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 10,
+      "new": 10,
+      "cells": [
+       {
+        "d": "Item 3"
+       },
+       {
+        "d": "10"
+       },
+       {
+        "d": "3"
+       },
+       {
+        "d": "30",
+        "f": "B10*C10"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 11,
+      "new": 11,
+      "cells": [
+       {
+        "d": "Item 2"
+       },
+       {
+        "d": "7"
+       },
+       {
+        "d": "2"
+       },
+       {
+        "d": "14",
+        "f": "B11*C11"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 12,
+      "new": 12,
+      "cells": [
+       {
+        "d": "Item 1"
+       },
+       {
+        "d": "4"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "4",
+        "f": "B12*C12"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 13,
+      "new": 13,
+      "cells": [
+       {
+        "d": "Item 0"
+       },
+       {
+        "d": "1"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "0",
+        "f": "B13*C13"
+       }
+      ]
+     }
+    ],
+    "totalRows": 13,
+    "truncated": false
+   }
+  ]
+ }
+}

@@ -1,0 +1,287 @@
+{
+ "diff": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "changed",
+    "changed": true,
+    "counts": {
+     "edited": 0,
+     "formulas": 0,
+     "hardcoded": 0,
+     "recalculated": 0,
+     "renumbered": 0,
+     "rowsAdded": 0,
+     "rowsRemoved": 0,
+     "rowsMoved": 0,
+     "colsAdded": 0,
+     "colsRemoved": 1,
+     "newErrors": 0
+    },
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": null,
+      "label": "B"
+     },
+     {
+      "old": 3,
+      "new": 2,
+      "label": "B"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "moved": false,
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "Item 0"
+       },
+       {
+        "k": "gone",
+        "d": "100"
+       },
+       {
+        "d": "x0"
+       }
+      ]
+     },
+     {
+      "t": "gap",
+      "n": 14
+     }
+    ],
+    "changedRows": 0,
+    "truncated": false,
+    "highlights": []
+   }
+  ]
+ },
+ "preview": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "same",
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "Item 0"
+       },
+       {
+        "d": "x0"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 2,
+      "new": 2,
+      "cells": [
+       {
+        "d": "Item 1"
+       },
+       {
+        "d": "x1"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "Item 2"
+       },
+       {
+        "d": "x2"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 4,
+      "new": 4,
+      "cells": [
+       {
+        "d": "Item 3"
+       },
+       {
+        "d": "x3"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 5,
+      "new": 5,
+      "cells": [
+       {
+        "d": "Item 4"
+       },
+       {
+        "d": "x4"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 6,
+      "new": 6,
+      "cells": [
+       {
+        "d": "Item 5"
+       },
+       {
+        "d": "x5"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 7,
+      "new": 7,
+      "cells": [
+       {
+        "d": "Item 6"
+       },
+       {
+        "d": "x6"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 8,
+      "new": 8,
+      "cells": [
+       {
+        "d": "Item 7"
+       },
+       {
+        "d": "x7"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 9,
+      "new": 9,
+      "cells": [
+       {
+        "d": "Item 8"
+       },
+       {
+        "d": "x8"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 10,
+      "new": 10,
+      "cells": [
+       {
+        "d": "Item 9"
+       },
+       {
+        "d": "x9"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 11,
+      "new": 11,
+      "cells": [
+       {
+        "d": "Item 10"
+       },
+       {
+        "d": "x10"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 12,
+      "new": 12,
+      "cells": [
+       {
+        "d": "Item 11"
+       },
+       {
+        "d": "x11"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 13,
+      "new": 13,
+      "cells": [
+       {
+        "d": "Item 12"
+       },
+       {
+        "d": "x12"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 14,
+      "new": 14,
+      "cells": [
+       {
+        "d": "Item 13"
+       },
+       {
+        "d": "x13"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 15,
+      "new": 15,
+      "cells": [
+       {
+        "d": "Item 14"
+       },
+       {
+        "d": "x14"
+       }
+      ]
+     }
+    ],
+    "totalRows": 15,
+    "truncated": false
+   }
+  ]
+ }
+}

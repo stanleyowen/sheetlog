@@ -1,0 +1,444 @@
+{
+ "diff": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "changed",
+    "changed": true,
+    "counts": {
+     "edited": 0,
+     "formulas": 0,
+     "hardcoded": 0,
+     "recalculated": 0,
+     "renumbered": 11,
+     "rowsAdded": 1,
+     "rowsRemoved": 0,
+     "rowsMoved": 0,
+     "colsAdded": 0,
+     "colsRemoved": 0,
+     "newErrors": 0
+    },
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     },
+     {
+      "old": 3,
+      "new": 3,
+      "label": "C"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "moved": false,
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "1"
+       },
+       {
+        "d": "Item 0"
+       },
+       {
+        "d": "100"
+       }
+      ]
+     },
+     {
+      "t": "gap",
+      "n": 1
+     },
+     {
+      "t": "same",
+      "moved": false,
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "3"
+       },
+       {
+        "d": "Item 2"
+       },
+       {
+        "d": "114"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": false,
+      "old": 4,
+      "new": 4,
+      "cells": [
+       {
+        "d": "4"
+       },
+       {
+        "d": "Item 3"
+       },
+       {
+        "d": "121"
+       }
+      ]
+     },
+     {
+      "t": "added",
+      "old": null,
+      "new": 5,
+      "cells": [
+       {
+        "d": "5"
+       },
+       {
+        "d": "Inserted"
+       },
+       {
+        "d": "1"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": false,
+      "old": 5,
+      "new": 6,
+      "cells": [
+       {
+        "d": "6",
+        "o": "5",
+        "k": "renumber"
+       },
+       {
+        "d": "Item 4"
+       },
+       {
+        "d": "128"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": false,
+      "old": 6,
+      "new": 7,
+      "cells": [
+       {
+        "d": "7",
+        "o": "6",
+        "k": "renumber"
+       },
+       {
+        "d": "Item 5"
+       },
+       {
+        "d": "135"
+       }
+      ]
+     },
+     {
+      "t": "gap",
+      "n": 9
+     }
+    ],
+    "changedRows": 1,
+    "truncated": false,
+    "highlights": []
+   }
+  ]
+ },
+ "preview": {
+  "sheets": [
+   {
+    "name": "S",
+    "status": "same",
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     },
+     {
+      "old": 3,
+      "new": 3,
+      "label": "C"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "1"
+       },
+       {
+        "d": "Item 0"
+       },
+       {
+        "d": "100"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 2,
+      "new": 2,
+      "cells": [
+       {
+        "d": "2"
+       },
+       {
+        "d": "Item 1"
+       },
+       {
+        "d": "107"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "3"
+       },
+       {
+        "d": "Item 2"
+       },
+       {
+        "d": "114"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 4,
+      "new": 4,
+      "cells": [
+       {
+        "d": "4"
+       },
+       {
+        "d": "Item 3"
+       },
+       {
+        "d": "121"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 5,
+      "new": 5,
+      "cells": [
+       {
+        "d": "5"
+       },
+       {
+        "d": "Inserted"
+       },
+       {
+        "d": "1"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 6,
+      "new": 6,
+      "cells": [
+       {
+        "d": "6"
+       },
+       {
+        "d": "Item 4"
+       },
+       {
+        "d": "128"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 7,
+      "new": 7,
+      "cells": [
+       {
+        "d": "7"
+       },
+       {
+        "d": "Item 5"
+       },
+       {
+        "d": "135"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 8,
+      "new": 8,
+      "cells": [
+       {
+        "d": "8"
+       },
+       {
+        "d": "Item 6"
+       },
+       {
+        "d": "142"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 9,
+      "new": 9,
+      "cells": [
+       {
+        "d": "9"
+       },
+       {
+        "d": "Item 7"
+       },
+       {
+        "d": "149"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 10,
+      "new": 10,
+      "cells": [
+       {
+        "d": "10"
+       },
+       {
+        "d": "Item 8"
+       },
+       {
+        "d": "156"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 11,
+      "new": 11,
+      "cells": [
+       {
+        "d": "11"
+       },
+       {
+        "d": "Item 9"
+       },
+       {
+        "d": "163"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 12,
+      "new": 12,
+      "cells": [
+       {
+        "d": "12"
+       },
+       {
+        "d": "Item 10"
+       },
+       {
+        "d": "170"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 13,
+      "new": 13,
+      "cells": [
+       {
+        "d": "13"
+       },
+       {
+        "d": "Item 11"
+       },
+       {
+        "d": "177"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 14,
+      "new": 14,
+      "cells": [
+       {
+        "d": "14"
+       },
+       {
+        "d": "Item 12"
+       },
+       {
+        "d": "184"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 15,
+      "new": 15,
+      "cells": [
+       {
+        "d": "15"
+       },
+       {
+        "d": "Item 13"
+       },
+       {
+        "d": "191"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 16,
+      "new": 16,
+      "cells": [
+       {
+        "d": "16"
+       },
+       {
+        "d": "Item 14"
+       },
+       {
+        "d": "198"
+       }
+      ]
+     }
+    ],
+    "totalRows": 16,
+    "truncated": false
+   }
+  ]
+ }
+}

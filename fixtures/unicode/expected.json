@@ -1,0 +1,148 @@
+{
+ "diff": {
+  "sheets": [
+   {
+    "name": "資料",
+    "status": "changed",
+    "changed": true,
+    "counts": {
+     "edited": 1,
+     "formulas": 0,
+     "hardcoded": 0,
+     "recalculated": 0,
+     "renumbered": 0,
+     "rowsAdded": 0,
+     "rowsRemoved": 0,
+     "rowsMoved": 0,
+     "colsAdded": 0,
+     "colsRemoved": 0,
+     "newErrors": 0
+    },
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "moved": false,
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "名稱"
+       },
+       {
+        "d": "價格"
+       }
+      ]
+     },
+     {
+      "t": "changed",
+      "moved": false,
+      "old": 2,
+      "new": 2,
+      "cells": [
+       {
+        "d": "紙 & 筆"
+       },
+       {
+        "d": "45",
+        "o": "40",
+        "k": "edit"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "moved": false,
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "Kopi <b>"
+       },
+       {
+        "d": "5"
+       }
+      ]
+     }
+    ],
+    "changedRows": 1,
+    "truncated": false,
+    "highlights": []
+   }
+  ]
+ },
+ "preview": {
+  "sheets": [
+   {
+    "name": "資料",
+    "status": "same",
+    "columns": [
+     {
+      "old": 1,
+      "new": 1,
+      "label": "A"
+     },
+     {
+      "old": 2,
+      "new": 2,
+      "label": "B"
+     }
+    ],
+    "rows": [
+     {
+      "t": "same",
+      "old": 1,
+      "new": 1,
+      "cells": [
+       {
+        "d": "名稱"
+       },
+       {
+        "d": "價格"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 2,
+      "new": 2,
+      "cells": [
+       {
+        "d": "紙 & 筆"
+       },
+       {
+        "d": "45"
+       }
+      ]
+     },
+     {
+      "t": "same",
+      "old": 3,
+      "new": 3,
+      "cells": [
+       {
+        "d": "Kopi <b>"
+       },
+       {
+        "d": "5"
+       }
+      ]
+     }
+    ],
+    "totalRows": 3,
+    "truncated": false
+   }
+  ]
+ }
+}

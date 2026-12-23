@@ -1,0 +1,848 @@
+{
+ "diff": {
+  "sheets": [
+   {
+    "changed": true,
+    "changedRows": 4,
+    "columns": [
+     {
+      "label": "A",
+      "new": 1,
+      "old": 1
+     },
+     {
+      "label": "B",
+      "new": 2,
+      "old": 2
+     },
+     {
+      "label": "C",
+      "new": 3,
+      "old": 3
+     },
+     {
+      "label": "D",
+      "new": 4,
+      "old": 4
+     },
+     {
+      "label": "E",
+      "new": 5,
+      "old": 5
+     },
+     {
+      "label": "F",
+      "new": 6,
+      "old": 6
+     }
+    ],
+    "counts": {
+     "colsAdded": 0,
+     "colsRemoved": 0,
+     "edited": 2,
+     "formulas": 0,
+     "hardcoded": 1,
+     "newErrors": 0,
+     "recalculated": 6,
+     "renumbered": 0,
+     "rowsAdded": 1,
+     "rowsMoved": 0,
+     "rowsRemoved": 0
+    },
+    "highlights": [
+     {
+      "cell": "F4",
+      "formula": "SUM(B4:E4)",
+      "type": "hardcoded",
+      "value": "40000"
+     }
+    ],
+    "name": "Budget",
+    "rows": [
+     {
+      "cells": [
+       {
+        "d": "Category"
+       },
+       {
+        "d": "Q1"
+       },
+       {
+        "d": "Q2"
+       },
+       {
+        "d": "Q3"
+       },
+       {
+        "d": "Q4"
+       },
+       {
+        "d": "Year"
+       }
+      ],
+      "moved": false,
+      "new": 1,
+      "old": 1,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Salaries"
+       },
+       {
+        "d": "182000"
+       },
+       {
+        "d": "182000"
+       },
+       {
+        "d": "188000"
+       },
+       {
+        "d": "188000"
+       },
+       {
+        "d": "740000",
+        "f": "SUM(B2:E2)"
+       }
+      ],
+      "moved": false,
+      "new": 2,
+      "old": 2,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Office rent"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "144000",
+        "f": "SUM(B3:E3)"
+       }
+      ],
+      "moved": false,
+      "new": 3,
+      "old": 3,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Software"
+       },
+       {
+        "d": "9800"
+       },
+       {
+        "d": "9800"
+       },
+       {
+        "d": "11200"
+       },
+       {
+        "d": "11200"
+       },
+       {
+        "d": "40000",
+        "k": "hardcoded",
+        "o": "42000",
+        "of": "SUM(B4:E4)"
+       }
+      ],
+      "moved": false,
+      "new": 4,
+      "old": 4,
+      "t": "changed"
+     },
+     {
+      "cells": [
+       {
+        "d": "Marketing"
+       },
+       {
+        "d": "15000"
+       },
+       {
+        "d": "22000"
+       },
+       {
+        "d": "24500",
+        "k": "edit",
+        "o": "18000"
+       },
+       {
+        "d": "27000"
+       },
+       {
+        "d": "88500",
+        "f": "SUM(B5:E5)",
+        "k": "recalc",
+        "o": "82000",
+        "of": "SUM(B5:E5)"
+       }
+      ],
+      "moved": false,
+      "new": 5,
+      "old": 5,
+      "t": "changed"
+     },
+     {
+      "cells": [
+       {
+        "d": "Travel"
+       },
+       {
+        "d": "6200"
+       },
+       {
+        "d": "7400"
+       },
+       {
+        "d": "5100"
+       },
+       {
+        "d": "6900",
+        "k": "edit",
+        "o": "8300"
+       },
+       {
+        "d": "25600",
+        "f": "SUM(B6:E6)",
+        "k": "recalc",
+        "o": "27000",
+        "of": "SUM(B6:E6)"
+       }
+      ],
+      "moved": false,
+      "new": 6,
+      "old": 6,
+      "t": "changed"
+     },
+     {
+      "cells": [
+       {
+        "d": "Training"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "3500"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "3500"
+       },
+       {
+        "d": "7000",
+        "f": "SUM(B7:E7)"
+       }
+      ],
+      "new": 7,
+      "old": null,
+      "t": "added"
+     },
+     {
+      "cells": [
+       {
+        "d": "Equipment"
+       },
+       {
+        "d": "12500"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "4000"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "16500",
+        "f": "SUM(B8:E8)"
+       }
+      ],
+      "moved": false,
+      "new": 8,
+      "old": 7,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Insurance"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "19200",
+        "f": "SUM(B9:E9)"
+       }
+      ],
+      "moved": false,
+      "new": 9,
+      "old": 8,
+      "t": "same"
+     },
+     {
+      "n": 3,
+      "t": "gap"
+     }
+    ],
+    "status": "changed",
+    "truncated": false
+   },
+   {
+    "changed": true,
+    "changedRows": 1,
+    "columns": [
+     {
+      "label": "A",
+      "new": 1,
+      "old": 1
+     },
+     {
+      "label": "B",
+      "new": 2,
+      "old": 2
+     }
+    ],
+    "counts": {
+     "colsAdded": 0,
+     "colsRemoved": 0,
+     "edited": 1,
+     "formulas": 0,
+     "hardcoded": 0,
+     "newErrors": 0,
+     "recalculated": 0,
+     "renumbered": 0,
+     "rowsAdded": 0,
+     "rowsMoved": 0,
+     "rowsRemoved": 0
+    },
+    "highlights": [],
+    "name": "Assumptions",
+    "rows": [
+     {
+      "cells": [
+       {
+        "d": "Assumption"
+       },
+       {
+        "d": "Value"
+       }
+      ],
+      "moved": false,
+      "new": 1,
+      "old": 1,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Staff at year end"
+       },
+       {
+        "d": "14"
+       }
+      ],
+      "moved": false,
+      "new": 2,
+      "old": 2,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Salary increase"
+       },
+       {
+        "d": "0.035",
+        "k": "edit",
+        "o": "0.03"
+       }
+      ],
+      "moved": false,
+      "new": 3,
+      "old": 3,
+      "t": "changed"
+     },
+     {
+      "cells": [
+       {
+        "d": "Exchange rate"
+       },
+       {
+        "d": "32.5"
+       }
+      ],
+      "moved": false,
+      "new": 4,
+      "old": 4,
+      "t": "same"
+     }
+    ],
+    "status": "changed",
+    "truncated": false
+   }
+  ]
+ },
+ "preview": {
+  "sheets": [
+   {
+    "columns": [
+     {
+      "label": "A",
+      "new": 1,
+      "old": 1
+     },
+     {
+      "label": "B",
+      "new": 2,
+      "old": 2
+     },
+     {
+      "label": "C",
+      "new": 3,
+      "old": 3
+     },
+     {
+      "label": "D",
+      "new": 4,
+      "old": 4
+     },
+     {
+      "label": "E",
+      "new": 5,
+      "old": 5
+     },
+     {
+      "label": "F",
+      "new": 6,
+      "old": 6
+     }
+    ],
+    "name": "Budget",
+    "rows": [
+     {
+      "cells": [
+       {
+        "d": "Category"
+       },
+       {
+        "d": "Q1"
+       },
+       {
+        "d": "Q2"
+       },
+       {
+        "d": "Q3"
+       },
+       {
+        "d": "Q4"
+       },
+       {
+        "d": "Year"
+       }
+      ],
+      "new": 1,
+      "old": 1,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Salaries"
+       },
+       {
+        "d": "182000"
+       },
+       {
+        "d": "182000"
+       },
+       {
+        "d": "188000"
+       },
+       {
+        "d": "188000"
+       },
+       {
+        "d": "740000",
+        "f": "SUM(B2:E2)"
+       }
+      ],
+      "new": 2,
+      "old": 2,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Office rent"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "36000"
+       },
+       {
+        "d": "144000",
+        "f": "SUM(B3:E3)"
+       }
+      ],
+      "new": 3,
+      "old": 3,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Software"
+       },
+       {
+        "d": "9800"
+       },
+       {
+        "d": "9800"
+       },
+       {
+        "d": "11200"
+       },
+       {
+        "d": "11200"
+       },
+       {
+        "d": "40000"
+       }
+      ],
+      "new": 4,
+      "old": 4,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Marketing"
+       },
+       {
+        "d": "15000"
+       },
+       {
+        "d": "22000"
+       },
+       {
+        "d": "24500"
+       },
+       {
+        "d": "27000"
+       },
+       {
+        "d": "88500",
+        "f": "SUM(B5:E5)"
+       }
+      ],
+      "new": 5,
+      "old": 5,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Travel"
+       },
+       {
+        "d": "6200"
+       },
+       {
+        "d": "7400"
+       },
+       {
+        "d": "5100"
+       },
+       {
+        "d": "6900"
+       },
+       {
+        "d": "25600",
+        "f": "SUM(B6:E6)"
+       }
+      ],
+      "new": 6,
+      "old": 6,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Training"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "3500"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "3500"
+       },
+       {
+        "d": "7000",
+        "f": "SUM(B7:E7)"
+       }
+      ],
+      "new": 7,
+      "old": 7,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Equipment"
+       },
+       {
+        "d": "12500"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "4000"
+       },
+       {
+        "d": "0"
+       },
+       {
+        "d": "16500",
+        "f": "SUM(B8:E8)"
+       }
+      ],
+      "new": 8,
+      "old": 8,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Insurance"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "4800"
+       },
+       {
+        "d": "19200",
+        "f": "SUM(B9:E9)"
+       }
+      ],
+      "new": 9,
+      "old": 9,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Utilities"
+       },
+       {
+        "d": "3100"
+       },
+       {
+        "d": "2600"
+       },
+       {
+        "d": "2500"
+       },
+       {
+        "d": "3400"
+       },
+       {
+        "d": "11600",
+        "f": "SUM(B10:E10)"
+       }
+      ],
+      "new": 10,
+      "old": 10,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Legal and accounting"
+       },
+       {
+        "d": "5500"
+       },
+       {
+        "d": "2000"
+       },
+       {
+        "d": "2000"
+       },
+       {
+        "d": "7500"
+       },
+       {
+        "d": "17000",
+        "f": "SUM(B11:E11)"
+       }
+      ],
+      "new": 11,
+      "old": 11,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Total"
+       },
+       {
+        "d": "274900",
+        "f": "SUM(B2:B11)"
+       },
+       {
+        "d": "270100",
+        "f": "SUM(C2:C11)"
+       },
+       {
+        "d": "278100",
+        "f": "SUM(D2:D11)"
+       },
+       {
+        "d": "288300",
+        "f": "SUM(E2:E11)"
+       },
+       {
+        "d": "1109400",
+        "f": "SUM(F2:F11)"
+       }
+      ],
+      "new": 12,
+      "old": 12,
+      "t": "same"
+     }
+    ],
+    "status": "same",
+    "totalRows": 12,
+    "truncated": false
+   },
+   {
+    "columns": [
+     {
+      "label": "A",
+      "new": 1,
+      "old": 1
+     },
+     {
+      "label": "B",
+      "new": 2,
+      "old": 2
+     }
+    ],
+    "name": "Assumptions",
+    "rows": [
+     {
+      "cells": [
+       {
+        "d": "Assumption"
+       },
+       {
+        "d": "Value"
+       }
+      ],
+      "new": 1,
+      "old": 1,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Staff at year end"
+       },
+       {
+        "d": "14"
+       }
+      ],
+      "new": 2,
+      "old": 2,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Salary increase"
+       },
+       {
+        "d": "0.035"
+       }
+      ],
+      "new": 3,
+      "old": 3,
+      "t": "same"
+     },
+     {
+      "cells": [
+       {
+        "d": "Exchange rate"
+       },
+       {
+        "d": "32.5"
+       }
+      ],
+      "new": 4,
+      "old": 4,
+      "t": "same"
+     }
+    ],
+    "status": "same",
+    "totalRows": 4,
+    "truncated": false
+   }
+  ]
+ }
+}
