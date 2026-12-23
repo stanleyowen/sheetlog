@@ -1,0 +1,7 @@
+node_modules/
+target/
+dist/
+gen/
+apps/relay/public/
+.env
+.DS_Store

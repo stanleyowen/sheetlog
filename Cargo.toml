@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "apps/desktop"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# The reader is slow to test without optimisation, and the limits tests feed it large inputs.
+[profile.dev.package.sheetlog-core]
+opt-level = 3
+
+[profile.dev.package.quick-xml]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
