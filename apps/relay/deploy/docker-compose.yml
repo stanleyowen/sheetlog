@@ -30,7 +30,7 @@ services:
       options: { max-size: "1m", max-file: "2" }
 
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     restart: unless-stopped
     command: tunnel --no-autoupdate --loglevel warn run --url http://relay:8788
     environment:
