@@ -1,0 +1,54 @@
+# Sheetlog relay. No ports are opened: the only way in is the Cloudflare Tunnel.
+# The relay has no route to the internet and stores nothing. Secrets live in ./.env.
+name: sheetlog
+
+services:
+  relay:
+    build: .
+    image: sheetlog-relay:latest
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8788"
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      # Safe because only cloudflared can reach the relay, and it always sets this.
+      CLIENT_IP_HEADER: cf-connecting-ip
+      MAX_CONNECTIONS: ${MAX_CONNECTIONS:-300}
+      MAX_CONNECTIONS_PER_IP: ${MAX_CONNECTIONS_PER_IP:-20}
+      MAX_CONNECTIONS_PER_NETWORK: ${MAX_CONNECTIONS_PER_NETWORK:-40}
+    networks: [internal]
+    user: "10001:10001"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "2" }
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --loglevel warn run --url http://relay:8788
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      relay:
+        condition: service_healthy
+    networks: [internal, egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "2" }
+
+networks:
+  internal:
+    internal: true
+  egress: {}
