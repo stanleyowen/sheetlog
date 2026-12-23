@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { WebSocket } from 'ws';
+import { loadConfig } from '../src/config.ts';
+import { createRelay, limitKeys } from '../src/server.ts';
+
+const dir = mkdtempSync(join(tmpdir(), 'relay-'));
+writeFileSync(join(dir, 'panel.html'), '<!doctype html>panel');
+writeFileSync(join(dir, 'secret.env'), 'no');
+writeFileSync(join(dir, '.hidden.js'), 'no');
+const elsewhere = mkdtempSync(join(tmpdir(), 'elsewhere-'));
+writeFileSync(join(elsewhere, 'other.js'), 'no');
+symlinkSync(elsewhere, join(dir, 'linked'));
+mkdirSync(join(dir, 'assets'));
+writeFileSync(join(dir, 'assets', 'panel.js'), 'yes');
+const ORIGIN = 'https://sheetlog.example.com';
+const relay = createRelay({ ...loadConfig({ PUBLIC_URL: ORIGIN, PUBLIC_DIR: dir }), maxConnectionsPerIp: 6 });
+let base = '';
+before(async () => { await new Promise<void>((r) => relay.server.listen(0, '127.0.0.1', r)); base = `127.0.0.1:${(relay.server.address() as AddressInfo).port}`; });
+after(() => relay.close());
+
+const ROOM = 'r'.repeat(43);
+class Client {
+  readonly ws: WebSocket;
+  readonly got: (string | Buffer)[] = [];
+  readonly closed: Promise<number>;
+  constructor(role: 'desktop' | 'panel' | null, room = ROOM) {
+    this.ws = new WebSocket(`ws://${base}/ws`, role === 'panel' ? { origin: ORIGIN } : {});
+    this.ws.on('message', (d: Buffer, bin) => this.got.push(bin ? d : d.toString()));
+    this.ws.on('error', () => {});
+    this.closed = new Promise((r) => this.ws.on('close', r));
+    if (role) this.ws.on('open', () => this.ws.send(JSON.stringify({ t: 'join', role, room })));
+  }
+  async next(): Promise<string | Buffer> {
+    for (let i = 0; i < 200; i++) { if (this.got.length) return this.got.shift()!; await new Promise((r) => setTimeout(r, 5)); }
+    throw new Error('nothing arrived');
+  }
+}
+const settle = () => new Promise((r) => setTimeout(r, 60));
+
+test('passes messages both ways, only to the right panel', async () => {
+  const d = new Client('desktop'); await settle();
+  const a = new Client('panel'); assert.equal(await a.next(), '{"t":"desktop","online":true}');
+  const b = new Client('panel'); await b.next();
+  a.ws.send(Buffer.from('hi'));
+  const m = await d.next() as Buffer;
+  assert.equal(m.subarray(4).toString(), 'hi');
+  d.ws.send(Buffer.concat([m.subarray(0, 4), Buffer.from('yo')]));
+  assert.equal((await a.next()).toString(), 'yo');
+  await settle(); assert.equal(b.got.length, 0);
+  a.ws.close(); assert.deepEqual(JSON.parse(String(await d.next())), { t: 'left', panel: m.readUInt32BE(0) });
+  d.ws.close(); assert.equal(await b.next(), '{"t":"desktop","online":false}');
+  b.ws.close(); await settle(); assert.equal(relay.rooms.size, 0);
+});
+
+test('rooms are separate', async () => {
+  const d = new Client('desktop'), p = new Client('panel', 'x'.repeat(43));
+  assert.equal(await p.next(), '{"t":"desktop","online":false}');
+  p.ws.send(Buffer.from('hi')); await settle(); assert.equal(d.got.length, 0);
+  d.ws.close(); p.ws.close(); await settle();
+});
+
+test('a reconnecting desktop replaces the old connection', async () => {
+  const one = new Client('desktop'); await settle();
+  const two = new Client('desktop'); assert.equal(await one.closed, 4003);
+  const p = new Client('panel'); assert.equal(await p.next(), '{"t":"desktop","online":true}');
+  two.ws.close(); p.ws.close(); await settle();
+});
+
+test('refuses other websites, bad joins and oversized messages', async () => {
+  const other = new WebSocket(`ws://${base}/ws`, { origin: 'https://evil.example' });
+  assert.match(await new Promise<string>((r) => other.on('error', (e) => r(e.message))), /403/);
+  const bad = new Client(null); bad.ws.on('open', () => bad.ws.send('{"t":"join","room":"short","role":"desktop"}')); assert.equal(await bad.closed, 4000);
+  // A web page can't pose as the desktop app.
+  const page = new WebSocket(`ws://${base}/ws`, { origin: ORIGIN });
+  page.on('open', () => page.send(JSON.stringify({ t: 'join', room: ROOM, role: 'desktop' })));
+  assert.equal(await new Promise((r) => page.on('close', r)), 4000);
+  const big = new Client('desktop'); await settle(); big.ws.send(Buffer.alloc(200 * 1024)); assert.equal(await big.closed, 1009);
+});
+
+test('limits connections from one address', async () => {
+  const many = Array.from({ length: 6 }, () => new Client('desktop', 'm'.repeat(43)));
+  await settle();
+  const live = Array.from({ length: 7 }, () => new Client('panel'));
+  await settle();
+  assert.ok(live.some((c) => c.ws.readyState === WebSocket.CLOSED));
+  for (const c of [...many, ...live]) c.ws.terminate();
+  await settle();
+});
+
+test('serves only the panel files, with strict headers', async () => {
+  const get = (p: string) => fetch(`http://${base}${p}`);
+  const page = await get('/panel.html');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy') ?? '', /default-src 'none'.*connect-src 'self' wss:\/\/sheetlog\.example\.com/);
+  for (const p of ['/secret.env', '/../package.json', '/%2e%2e/package.json', '/.hidden.js', '/linked/other.js']) assert.equal((await get(p)).status, 404, p);
+  assert.equal(await (await get('/')).text(), '<!doctype html>panel');
+  assert.match((await get('/assets/panel.js')).headers.get('cache-control') ?? '', /immutable/);
+  assert.match(await (await get('/manifest.xml')).text(), /<SourceLocation DefaultValue="https:\/\/sheetlog\.example\.com\/panel\.html"/);
+  assert.equal((await fetch(`http://${base}/panel.html`, { method: 'POST' })).status, 405);
+});
+
+test('settings are checked', () => {
+  assert.throws(() => loadConfig({ PUBLIC_URL: 'http://sheetlog.example.com' }));
+  assert.throws(() => loadConfig({ PUBLIC_URL: 'https://example.com/path' }));
+  assert.throws(() => loadConfig({ NODE_ENV: 'production' }));
+  assert.deepEqual(limitKeys('2001:db8:1:2:3:4:5:6'), limitKeys('2001:DB8:1:2::9'));
+  assert.deepEqual(limitKeys('2001:db8:1:2::9'), ['2001:db8:1:2', '2001:db8:1::/48']);
+  assert.deepEqual(limitKeys('::ffff:10.0.0.1'), ['10.0.0.1']);
+});
+
+test('drops connections that try to fill the server’s memory', async () => {
+  // A message left unfinished in many small pieces.
+  const c = new Client('desktop', 'f'.repeat(43));
+  await settle();
+  for (let i = 0; i < 100 && c.ws.readyState === WebSocket.OPEN; i++) c.ws.send(Buffer.alloc(8), { fin: false });
+  assert.equal(await c.closed, 1008);
+});
