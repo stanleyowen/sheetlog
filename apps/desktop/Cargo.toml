@@ -1,0 +1,24 @@
+[package]
+name = "sheetlog"
+version.workspace = true
+edition.workspace = true
+description = "Local version history for Excel files"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sheetlog-core = { path = "../../crates/core" }
+sheetlog-link = { path = "../../crates/link" }
+sheetlog-history = { path = "../../crates/history" }
+tauri = { version = "2.13.1", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-notification = "2.8.1"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
