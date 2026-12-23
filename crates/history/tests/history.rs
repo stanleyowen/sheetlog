@@ -285,7 +285,10 @@ fn folders_inside_each_other() {
     w.scan();
     assert!(w.h.add_folder(&w.dir.join("sub")).is_err());
     assert!(w.h.add_folder(&w.data).is_err());
-    assert!(w.h.add_folder(Path::new("/")).is_err());
+    // On Windows a whole drive is allowed, as that is how USB drives appear.
+    if !cfg!(windows) {
+        assert!(w.h.add_folder(Path::new("/")).is_err());
+    }
     let parent = w.dir.parent().unwrap().to_path_buf();
     w.h.add_folder(&parent).unwrap();
     assert_eq!(w.h.folders().unwrap().len(), 1);
@@ -322,10 +325,12 @@ fn finds_files_the_way_excel_writes_them() {
     let mut w = World::new();
     let p = w.save("My Budget 紙.xlsx", 1);
     w.scan();
-    let plain = p.to_str().unwrap();
-    let url = format!("file://{}", plain.replace(' ', "%20").replace('紙', "%E7%B4%99"));
-    let dotted = format!("{}/./My Budget 紙.xlsx", w.dir.display());
-    for written in [plain, &url, &dotted] {
+    // Excel writes C:\x or file:///C:/x, never the \\?\C:\x form that canonicalize gives.
+    let plain = p.to_str().unwrap().trim_start_matches(r"\\?\");
+    let root = if cfg!(windows) { "/" } else { "" };
+    let url = format!("file://{root}{}", plain.replace('\\', "/").replace(' ', "%20").replace('紙', "%E7%B4%99"));
+    let dotted = plain.replace("My Budget", "./My Budget");
+    for written in [plain, url.as_str(), dotted.as_str()] {
         assert!(w.h.find(written).unwrap().is_some(), "{written}");
     }
     for other in ["", "/etc/hosts", "https://example.com/a.xlsx", "file://%", "%zz"] {
