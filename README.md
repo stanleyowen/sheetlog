@@ -20,10 +20,14 @@ Every save of your Excel files is kept. See what changed in plain words, and go 
 
 <br />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/changes-dark.png" />
-  <img src="docs/screenshots/changes-light.png" alt="Sheetlog showing what changed in a budget: a formula replaced by a typed value, three edited cells and one new row" width="900" />
-</picture>
+<a href="https://sheetlog.stanleyowen.com/#film">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/film-still.webp" />
+    <img src="docs/film.webp" alt="Preview of the Sheetlog film: copies of a budget pile up, one file is left, each save is kept, and a formula that someone typed over is marked" width="900" />
+  </picture>
+</a>
+
+**[▶ Watch the 50-second film with sound](https://sheetlog.stanleyowen.com/#film)**
 
 </div>
 
@@ -34,6 +38,15 @@ Excel only keeps version history for files in OneDrive or SharePoint. Files on a
 Sheetlog gives those files a history. Choose a folder and keep using Excel as usual. There is nothing new to learn: no commits, no save button, no account.
 
 ## Features
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/changes-dark.png" />
+  <img src="docs/screenshots/changes-light.png" alt="Sheetlog showing what changed in a budget: a formula replaced by a typed value, three edited cells and one new row" width="900" />
+</picture>
+
+</div>
 
 | | |
 |---|---|
