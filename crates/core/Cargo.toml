@@ -2,6 +2,7 @@
 name = "sheetlog-core"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "Reads and compares Excel workbooks. No disk or network access."
 
 [lints.rust]

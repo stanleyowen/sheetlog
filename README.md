@@ -13,6 +13,7 @@ Every save of your Excel files is kept. See what changed in plain words, and go 
 ![React 19](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+[![License: AGPL 3.0](https://img.shields.io/badge/license-AGPL--3.0-14594a?style=flat-square)](LICENSE)
 ![Status: early version](https://img.shields.io/badge/status-early%20version-f0a53a?style=flat-square)
 
 [Why](#why) · [Features](#features) · [Get started](#get-started) · [How it works](#how-it-works) · [Privacy](#privacy-and-safety) · [Development](#development)
@@ -128,3 +129,9 @@ In development builds, set `SHEETLOG_DATA=/some/folder` to keep test history apa
 | [`apps/relay`](apps/relay) | Hosts the Excel panel and passes its messages on |
 | [`ui`](ui) | The interface, and the Excel panel in `ui/src/panel`. All text is in `ui/src/strings.ts` |
 | [`fixtures`](fixtures) | Pairs of workbooks with the comparison each should give |
+
+## License
+
+Copyright © 2026 Stanley Owen. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+You may use, change and share Sheetlog, including commercially. If you share a changed version, or let people use one over a network, you must offer them its source code under the same license. It comes without any warranty.
