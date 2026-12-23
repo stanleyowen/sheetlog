@@ -68,7 +68,7 @@ npm run tauri -- build
 The app is saved in `target/release/bundle`. Open it, click **Choose a folder**, and save a spreadsheet in Excel to see its first change.
 
 > [!NOTE]
-> This is an early version. It has been used on a Mac. It is written for Windows too, but hasn't been tested there.
+> This is an early version. It has been tested on a Mac and on Windows 11 with real Excel saves. The Linux version builds and passes its tests, but hasn't been tried by hand.
 
 ### Good to know
 
