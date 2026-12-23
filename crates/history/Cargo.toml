@@ -1,0 +1,24 @@
+[package]
+name = "sheetlog-history"
+version.workspace = true
+edition.workspace = true
+description = "Watches folders, keeps versions of spreadsheets, and restores them."
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+blake3 = "1.8.9"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+fs4 = "1.1.1"
+getrandom = "0.4.4"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+sheetlog-core = { path = "../core" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.192"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
