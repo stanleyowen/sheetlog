@@ -1,0 +1,173 @@
+// The panel's half of the encrypted connection. See crates/link/src/crypto.rs, which must match.
+
+const HELLO = 1, WELCOME = 2, SEALED = 3, REFUSED = 4;
+const PIECE = 128 * 1024;
+const LETTERS = '0123456789abcdefghjkmnpqrstvwxyz';
+const REPLY_WAIT = 60_000;
+
+/** `connecting`: reaching the server. `away`: Sheetlog isn't running. `refused`: the code is wrong. */
+export type LinkState = 'connecting' | 'away' | 'ready' | 'refused';
+
+/** The 20 bytes behind a code, or null if it was mistyped. */
+export function parseCode(text: string): Uint8Array<ArrayBuffer> | null {
+  const s = text.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0').replace(/[il]/g, '1');
+  if (s.length !== 32) return null;
+  const out = new Uint8Array(20);
+  let n = 0, bits = 0, at = 0;
+  for (const c of s) {
+    const v = LETTERS.indexOf(c);
+    if (v < 0) return null;
+    n = (n << 5) | v;
+    bits += 5;
+    if (bits >= 8) { bits -= 8; out[at++] = n >> bits; n &= (1 << bits) - 1; }
+  }
+  return out;
+}
+
+const utf8 = (s: string) => new TextEncoder().encode(s);
+const derive = (secret: CryptoKey, salt: Uint8Array<ArrayBuffer>, info: string) =>
+  crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: utf8(info) }, secret, 256);
+
+class Direction {
+  private count = 0;
+  readonly key: CryptoKey;
+  constructor(key: CryptoKey) { this.key = key; }
+  nonce(): Uint8Array<ArrayBuffer> {
+    const n = new Uint8Array(12);
+    new DataView(n.buffer).setBigUint64(4, BigInt(this.count++));
+    return n;
+  }
+}
+
+type Waiting = { ok: (v: unknown) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> };
+
+export class PanelLink {
+  onState: (s: LinkState) => void = () => {};
+  onEvent: (name: string) => void = () => {};
+  private readonly url: string;
+  private readonly code: Uint8Array<ArrayBuffer>;
+  private socket: WebSocket | null = null;
+  private keys: { send: Direction; receive: Direction } | null = null;
+  private ours = new Uint8Array(16);
+  private secret: CryptoKey | null = null;
+  private partial: Uint8Array[] = [];
+  // Sealing and opening are asynchronous, but the order of messages matters.
+  private outgoing: Promise<unknown> = Promise.resolve();
+  private incoming: Promise<unknown> = Promise.resolve();
+  private readonly waiting = new Map<number, Waiting>();
+  private nextId = 1;
+  private delay = 1000;
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private closed = false;
+  state: LinkState = 'connecting';
+
+  constructor(url: string, code: Uint8Array<ArrayBuffer>) {
+    this.url = url;
+    this.code = code;
+    void this.open();
+  }
+
+  private set(s: LinkState): void {
+    if (this.state === s) return;
+    this.state = s;
+    if (s !== 'ready') this.drop('Sheetlog was disconnected. Try again in a moment.');
+    this.onState(s);
+  }
+
+  private drop(why: string): void {
+    this.keys = null;
+    this.partial = [];
+    for (const w of this.waiting.values()) { clearTimeout(w.timer); w.fail(new Error(why)); }
+    this.waiting.clear();
+  }
+
+  private async open(): Promise<void> {
+    this.secret ??= await crypto.subtle.importKey('raw', this.code, 'HKDF', false, ['deriveBits']);
+    const room = btoa(String.fromCharCode(...new Uint8Array(await derive(this.secret, new Uint8Array(), 'sheetlog/room/1'))))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    if (this.closed) return;
+    const ws = new WebSocket(this.url);
+    this.socket = ws;
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', role: 'panel', room }));
+    ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
+      this.incoming = this.incoming.then(() => (this.socket === ws ? this.receive(e.data) : undefined)).catch(() => ws.close());
+    };
+    ws.onclose = () => {
+      if (this.socket !== ws || this.closed || this.state === 'refused') return;
+      this.set('connecting');
+      this.retry = setTimeout(() => void this.open(), this.delay * (1 + Math.random() / 2));
+      this.delay = Math.min(this.delay * 2, 30_000);
+    };
+  }
+
+  private hello(): void {
+    this.drop('Sheetlog was disconnected. Try again in a moment.');
+    crypto.getRandomValues(this.ours);
+    this.socket?.send(new Uint8Array([HELLO, ...this.ours]));
+  }
+
+  private async receive(data: string | ArrayBuffer): Promise<void> {
+    if (typeof data === 'string') {
+      const m = JSON.parse(data) as { t?: string; online?: boolean };
+      if (m.t !== 'desktop') return;
+      this.delay = 1000;
+      if (m.online) this.hello(); else this.set('away');
+      return;
+    }
+    const f = new Uint8Array(data);
+    if (f[0] === WELCOME && f.length === 17) {
+      const salt = new Uint8Array(32);
+      salt.set(this.ours); salt.set(f.subarray(1), 16);
+      const key = async (info: string, use: KeyUsage) =>
+        new Direction(await crypto.subtle.importKey('raw', await derive(this.secret!, salt, info), 'AES-GCM', false, [use]));
+      this.keys = { send: await key('sheetlog/panel-to-desktop/1', 'encrypt'), receive: await key('sheetlog/desktop-to-panel/1', 'decrypt') };
+      // Proves the code right away instead of on the first real request.
+      this.request('hello', {}).then(() => this.set('ready'), () => {});
+    } else if (f[0] === SEALED && this.keys) {
+      const { receive } = this.keys;
+      const piece = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: receive.nonce(), additionalData: f.slice(0, 2) }, receive.key, f.slice(2));
+      this.partial.push(new Uint8Array(piece));
+      if (f[1] !== 0) return;
+      const text = await new Blob(this.partial as BlobPart[]).text();
+      this.partial = [];
+      const m = JSON.parse(text) as { id?: number; ok?: unknown; error?: string; event?: string };
+      if (m.event) return this.onEvent(m.event);
+      const w = this.waiting.get(m.id ?? 0);
+      if (!w) return;
+      this.waiting.delete(m.id!);
+      clearTimeout(w.timer);
+      if (m.error !== undefined) w.fail(new Error(m.error)); else w.ok(m.ok);
+    } else if (f[0] === REFUSED) {
+      this.set('refused');
+      this.close();
+    }
+  }
+
+  request<T>(method: string, params: object): Promise<T> {
+    const { keys, socket } = this;
+    if (!keys || !socket) return Promise.reject(new Error('Sheetlog isn’t connected.'));
+    const id = this.nextId++;
+    const message = utf8(JSON.stringify({ id, method, params }));
+    this.outgoing = this.outgoing.then(async () => {
+      for (let at = 0; at === 0 || at < message.length; at += PIECE) {
+        const head = new Uint8Array([SEALED, at + PIECE < message.length ? 1 : 0]);
+        const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: keys.send.nonce(), additionalData: head }, keys.send.key, message.slice(at, at + PIECE));
+        const frame = new Uint8Array(2 + body.byteLength);
+        frame.set(head); frame.set(new Uint8Array(body), 2);
+        if (this.keys === keys && socket.readyState === WebSocket.OPEN) socket.send(frame);
+      }
+    }).catch(() => {});
+    return new Promise<T>((ok, fail) => {
+      const timer = setTimeout(() => { this.waiting.delete(id); fail(new Error('Sheetlog took too long to answer.')); }, REPLY_WAIT);
+      this.waiting.set(id, { ok: ok as (v: unknown) => void, fail, timer });
+    });
+  }
+
+  close(): void {
+    this.closed = true;
+    clearTimeout(this.retry);
+    this.drop('Sheetlog was disconnected.');
+    this.socket?.close();
+  }
+}
