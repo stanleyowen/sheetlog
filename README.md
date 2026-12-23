@@ -1,0 +1,130 @@
+<div align="center">
+
+<img src="apps/desktop/icons/icon.svg" width="96" height="96" alt="Sheetlog logo" />
+
+# Sheetlog
+
+**No more `final_v3_REAL.xlsx`.**
+
+Every save of your Excel files is kept. See what changed in plain words, and go back any time.
+
+![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8D8?style=flat-square&logo=tauri&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Status: early version](https://img.shields.io/badge/status-early%20version-f0a53a?style=flat-square)
+
+[Why](#why) · [Features](#features) · [Get started](#get-started) · [How it works](#how-it-works) · [Privacy](#privacy-and-safety) · [Development](#development)
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/changes-dark.png" />
+  <img src="docs/screenshots/changes-light.png" alt="Sheetlog showing what changed in a budget: a formula replaced by a typed value, three edited cells and one new row" width="900" />
+</picture>
+
+</div>
+
+## Why
+
+Excel only keeps version history for files in OneDrive or SharePoint. Files on a **hard drive, USB drive, network share or another cloud folder** get none, so people save copy after copy and still can't tell what changed.
+
+Sheetlog gives those files a history. Choose a folder and keep using Excel as usual. There is nothing new to learn: no commits, no save button, no account.
+
+## Features
+
+| | |
+|---|---|
+| 🕒 **Every save is kept** | Sheetlog watches your folders and keeps a version each time a spreadsheet is saved |
+| 🔍 **Changes in plain words** | "1 formula replaced by a typed value, 3 cells edited, 1 row added", then the cells themselves |
+| ⚠️ **Catches costly mistakes** | Points out formulas that were typed over and cells that now show an error |
+| 🧭 **Follows rows and columns** | Inserting, deleting, moving or sorting rows doesn't make everything below look changed |
+| ↩️ **Restoring is safe** | Save an old version as a copy, or replace the file. The current one is always kept first |
+| 🏷️ **Named versions** | Mark one "Sent to tax office" and it is never cleaned up |
+| 🗂️ **Tames old copies** | Suggests adding `final_v2` files to the timeline of the file they came from |
+| 🌗 **Light and dark** | Follows your system theme, and works with the keyboard alone |
+
+<div align="center">
+<br />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/restore-dark.png" />
+  <img src="docs/screenshots/restore-light.png" alt="Restoring a version: save it as a copy, or replace the current file" width="760" />
+</picture>
+<br /><br />
+</div>
+
+## Get started
+
+There are no ready-made downloads yet, so you build it yourself. You need [Rust](https://rustup.rs), Node 20.19 or later, and [Tauri's system requirements](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+cd ui
+npm install
+npm run tauri -- build
+```
+
+The app is saved in `target/release/bundle`. Open it, click **Choose a folder**, and save a spreadsheet in Excel to see its first change.
+
+> [!NOTE]
+> This is an early version. It has been used on a Mac. It is written for Windows too, but hasn't been tested there.
+
+### Good to know
+
+- History starts when you add a folder. Earlier saves can't be recovered.
+- `.xlsx` and `.xlsm` files are supported. Password-protected files are kept and can be restored, but not compared.
+- Folders are checked every 3 seconds, and up to every 60 seconds if they are large or slow. Two saves between checks become one version.
+- Every version is kept for 30 days, then one a day for a year, then one a month. Named and latest versions always stay.
+- "Saved by" is the name Excel stored in the file. It can be missing or wrong.
+
+## How it works
+
+```mermaid
+flowchart LR
+    E[You save in Excel] --> W[Sheetlog notices]
+    W --> K[(Version kept<br/>on your computer)]
+    K --> C[See what changed]
+    K --> R[Restore any version]
+```
+
+The comparison lines up columns, then matches rows, before looking at single cells. Formulas are compared by what they refer to, so `=SUM(B2:B10)` turning into `=SUM(B2:B11)` after a row is inserted isn't reported as a change.
+
+## Privacy and safety
+
+- **Your files stay on your computer.** There are no accounts, analytics or uploads. Only the optional Excel panel uses the internet, and it is off until you connect it.
+- **Spreadsheets are treated as untrusted.** Macros and formulas never run, links are never followed, and files built to exhaust memory are refused.
+- **The interface has few powers.** It can only call a short list of named commands and has no general access to files.
+
+> [!IMPORTANT]
+> Sheetlog is not a backup. Versions are on the same computer as your files, so they are lost if its disk fails. They are not separately encrypted.
+
+### Excel panel (experimental)
+
+An optional side panel shows a workbook's versions inside Excel. It passes encrypted messages through a small server that stores nothing. The encryption hasn't been independently reviewed yet, so don't use the panel with sensitive files. [Read how it works and how to run your own server →](docs/excel-panel.md)
+
+## Development
+
+```sh
+# In ui/
+npm run dev              # the interface alone, with sample data, at http://127.0.0.1:1420
+npm run tauri -- dev     # the real app
+
+# In the top folder
+cargo test --workspace
+
+# The panel's server, tested together with the app's side of the connection
+cargo build -p sheetlog-link --example echo
+cd apps/relay && npm install && npm test
+```
+
+In development builds, set `SHEETLOG_DATA=/some/folder` to keep test history apart from your own.
+
+| Path | What it does |
+|---|---|
+| [`crates/core`](crates/core) | Reads and compares workbooks. No disk or network access |
+| [`crates/history`](crates/history) | Watches folders, stores versions, restores and cleans up |
+| [`crates/link`](crates/link) | The encrypted connection between the app and the Excel panel |
+| [`apps/desktop`](apps/desktop) | The Tauri app: window, tray icon, and the commands the interface may call |
+| [`apps/relay`](apps/relay) | Hosts the Excel panel and passes its messages on |
+| [`ui`](ui) | The interface, and the Excel panel in `ui/src/panel`. All text is in `ui/src/strings.ts` |
+| [`fixtures`](fixtures) | Pairs of workbooks with the comparison each should give |
