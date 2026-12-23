@@ -64,6 +64,9 @@ jobs:
         run: |
           npm ci
           npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Check the library notices
+        if: runner.os == 'Linux'
+        run: python3 scripts/notices.py --check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-${{ matrix.target }}
