@@ -16,7 +16,7 @@ Every save of your Excel files is kept. See what changed in plain words, and go 
 [![License: AGPL 3.0](https://img.shields.io/badge/license-AGPL--3.0-14594a?style=flat-square)](LICENSE)
 ![Status: early version](https://img.shields.io/badge/status-early%20version-f0a53a?style=flat-square)
 
-[Why](#why) · [Features](#features) · [Get started](#get-started) · [How it works](#how-it-works) · [Privacy](#privacy-and-safety) · [Development](#development)
+[Website](https://sheetlog.stanleyowen.com) · [Download](#get-started) · [Why](#why) · [Features](#features) · [How it works](#how-it-works) · [Privacy](#privacy-and-safety) · [Development](#development)
 
 <br />
 
@@ -57,7 +57,20 @@ Sheetlog gives those files a history. Choose a folder and keep using Excel as us
 
 ## Get started
 
-There are no ready-made downloads yet, so you build it yourself. You need [Rust](https://rustup.rs), Node 20.19 or later, and [Tauri's system requirements](https://v2.tauri.app/start/prerequisites/).
+| System | Download |
+|---|---|
+| Mac (Apple and Intel) | [Sheetlog_0.1.0_universal.dmg](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_universal.dmg) |
+| Windows (most computers) | [Sheetlog_0.1.0_x64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_x64-setup.exe) |
+| Windows on ARM | [Sheetlog_0.1.0_arm64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_arm64-setup.exe) |
+| Linux | [AppImage](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.AppImage) or [.deb](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.deb) |
+
+Open it, click **Choose a folder**, and save a spreadsheet in Excel to see its first change.
+
+The app isn't signed with a paid certificate yet, so your computer will warn you the first time. The [release notes](https://github.com/stanleyowen/sheetlog/releases/tag/v0.1.0) explain how to open it.
+
+### Build it yourself
+
+You need [Rust](https://rustup.rs), Node 20.19 or later, and [Tauri's system requirements](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 cd ui
@@ -65,7 +78,7 @@ npm install
 npm run tauri -- build
 ```
 
-The app is saved in `target/release/bundle`. Open it, click **Choose a folder**, and save a spreadsheet in Excel to see its first change.
+The app is saved in `target/release/bundle`.
 
 > [!NOTE]
 > This is an early version. It has been tested on a Mac and on Windows 11 with real Excel saves. The Linux version builds and passes its tests, but hasn't been tried by hand.
@@ -128,8 +141,8 @@ In development builds, set `SHEETLOG_DATA=/some/folder` to keep test history apa
 | [`crates/history`](crates/history) | Watches folders, stores versions, restores and cleans up |
 | [`crates/link`](crates/link) | The encrypted connection between the app and the Excel panel |
 | [`apps/desktop`](apps/desktop) | The Tauri app: window, tray icon, and the commands the interface may call |
-| [`apps/relay`](apps/relay) | Hosts the Excel panel and passes its messages on |
-| [`ui`](ui) | The interface, and the Excel panel in `ui/src/panel`. All text is in `ui/src/strings.ts` |
+| [`apps/relay`](apps/relay) | Hosts the website and the Excel panel, and passes the panel's messages on |
+| [`ui`](ui) | The interface, the Excel panel in `ui/src/panel`, and the website in `ui/site`. All text is in `ui/src/strings.ts` |
 | [`fixtures`](fixtures) | Pairs of workbooks with the comparison each should give |
 
 ## License
