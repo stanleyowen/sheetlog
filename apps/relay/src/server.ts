@@ -90,7 +90,7 @@ export function createRelay(config: Config) {
   const server = http.createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0]!;
     const reply = (status: number, type: string, body: Buffer | string, cache = 'no-store') => {
-      res.writeHead(status, { ...(path === '/' ? site : common), 'Content-Type': type, 'Cache-Control': cache });
+      res.writeHead(status, { ...(path === '/' ? site : common), 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': cache });
       res.end(req.method === 'HEAD' ? undefined : body);
     };
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, TYPES['.html']!, 'Not allowed');

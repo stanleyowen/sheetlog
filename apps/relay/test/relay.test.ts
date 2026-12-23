@@ -113,10 +113,11 @@ test('serves only the panel and the website, with strict headers', async () => {
 test('sends a video in parts', async () => {
   const get = (range?: string) => fetch(`http://${base}/assets/intro.mp4`, { headers: range ? { range } : {} });
   const whole = await get();
-  assert.deepEqual([whole.status, whole.headers.get('accept-ranges'), await whole.text()], [200, 'bytes', '0123456789']);
+  // Without the length, Cloudflare can't send parts of a file it has stored.
+  assert.deepEqual([whole.status, whole.headers.get('accept-ranges'), whole.headers.get('content-length'), await whole.text()], [200, 'bytes', '10', '0123456789']);
   for (const [range, text, where] of [['bytes=0-1', '01', '0-1'], ['bytes=4-', '456789', '4-9'], ['bytes=-3', '789', '7-9'], ['bytes=8-99', '89', '8-9'], ['bytes=-99', '0123456789', '0-9']] as const) {
     const r = await get(range);
-    assert.deepEqual([r.status, await r.text(), r.headers.get('content-range')], [206, text, `bytes ${where}/10`], range);
+    assert.deepEqual([r.status, r.headers.get('content-length'), await r.text(), r.headers.get('content-range')], [206, String(text.length), text, `bytes ${where}/10`], range);
   }
   assert.equal((await get('bytes=10-')).status, 416);
   for (const odd of ['bytes=5-2', 'bytes=0-1,3-4', 'bytes=-', 'items=0-1', 'bytes=a-b']) assert.equal((await get(odd)).status, 200, odd);
