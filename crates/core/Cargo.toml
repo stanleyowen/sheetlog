@@ -1,0 +1,16 @@
+[package]
+name = "sheetlog-core"
+version.workspace = true
+edition.workspace = true
+description = "Reads and compares Excel workbooks. No disk or network access."
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+quick-xml = "0.43.0"
+serde = { version = "1.0.230", features = ["derive", "rc"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+serde_json = "1.0.157"
