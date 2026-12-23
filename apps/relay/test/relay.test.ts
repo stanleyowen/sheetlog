@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { WebSocket } from 'ws';
 import { loadConfig } from '../src/config.ts';
-import { createRelay, limitKeys } from '../src/server.ts';
+import { createRelay, limitKeys, parsePart } from '../src/server.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'relay-'));
 writeFileSync(join(dir, 'panel.html'), '<!doctype html>panel');
@@ -19,6 +19,7 @@ writeFileSync(join(elsewhere, 'other.js'), 'no');
 symlinkSync(elsewhere, join(dir, 'linked'));
 mkdirSync(join(dir, 'assets'));
 writeFileSync(join(dir, 'assets', 'panel.js'), 'yes');
+writeFileSync(join(dir, 'assets', 'intro.mp4'), '0123456789');
 const ORIGIN = 'https://sheetlog.example.com';
 const relay = createRelay({ ...loadConfig({ PUBLIC_URL: ORIGIN, PUBLIC_DIR: dir }), maxConnectionsPerIp: 6 });
 let base = '';
@@ -107,6 +108,20 @@ test('serves only the panel and the website, with strict headers', async () => {
   assert.match((await get('/assets/panel.js')).headers.get('cache-control') ?? '', /immutable/);
   assert.match(await (await get('/manifest.xml')).text(), /<SourceLocation DefaultValue="https:\/\/sheetlog\.example\.com\/panel\.html"/);
   assert.equal((await fetch(`http://${base}/panel.html`, { method: 'POST' })).status, 405);
+});
+
+test('sends a video in parts', async () => {
+  const get = (range?: string) => fetch(`http://${base}/assets/intro.mp4`, { headers: range ? { range } : {} });
+  const whole = await get();
+  assert.deepEqual([whole.status, whole.headers.get('accept-ranges'), await whole.text()], [200, 'bytes', '0123456789']);
+  for (const [range, text, where] of [['bytes=0-1', '01', '0-1'], ['bytes=4-', '456789', '4-9'], ['bytes=-3', '789', '7-9'], ['bytes=8-99', '89', '8-9'], ['bytes=-99', '0123456789', '0-9']] as const) {
+    const r = await get(range);
+    assert.deepEqual([r.status, await r.text(), r.headers.get('content-range')], [206, text, `bytes ${where}/10`], range);
+  }
+  assert.equal((await get('bytes=10-')).status, 416);
+  for (const odd of ['bytes=5-2', 'bytes=0-1,3-4', 'bytes=-', 'items=0-1', 'bytes=a-b']) assert.equal((await get(odd)).status, 200, odd);
+  assert.equal(parsePart('bytes=-0', 10), 'outside');
+  assert.equal((await fetch(`http://${base}/assets/panel.js`, { headers: { range: 'bytes=0-1' } })).status, 200);
 });
 
 test('settings are checked', () => {

@@ -30,7 +30,7 @@ const FRAMES_PER_SECOND = 50;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8',
+  '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8',
 };
 
 /** Everything that can be served, read once at the start, so requests never touch the disk. */
@@ -72,7 +72,7 @@ function headers(config: Config): Record<string, string> {
 
 /** The website only shows text and pictures, so its page may not run or contact anything. */
 const SITE_POLICY = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
@@ -96,7 +96,15 @@ export function createRelay(config: Config) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, TYPES['.html']!, 'Not allowed');
     if (path === '/healthz') return reply(200, 'text/plain', 'ok');
     const file = files.get(path);
-    return file ? reply(200, file.type, file.body, file.cache) : reply(404, 'text/plain', 'Not found');
+    if (!file) return reply(404, 'text/plain', 'Not found');
+    if (file.type !== TYPES['.mp4']) return reply(200, file.type, file.body, file.cache);
+    // Safari only plays a video that can be asked for in parts.
+    res.setHeader('Accept-Ranges', 'bytes');
+    const part = parsePart(req.headers.range, file.body.length);
+    if (part === 'outside') { res.setHeader('Content-Range', `bytes */${file.body.length}`); return reply(416, 'text/plain', 'No such part'); }
+    if (!part) return reply(200, file.type, file.body, file.cache);
+    res.setHeader('Content-Range', `bytes ${part[0]}-${part[1]}/${file.body.length}`);
+    return reply(206, file.type, file.body.subarray(part[0], part[1] + 1), file.cache);
   });
   server.headersTimeout = 10_000;
   server.requestTimeout = 15_000;
@@ -187,6 +195,15 @@ function parseJoin(data: Buffer): { room: string; role: 'desktop' | 'panel' } | 
   } catch {
     return null;
   }
+}
+
+/** The first and last byte asked for. Anything unusual, such as several parts, gets the whole file, as the standard allows. */
+export function parsePart(range: string | undefined, size: number): [number, number] | 'outside' | null {
+  const m = /^bytes=(\d{0,15})-(\d{0,15})$/.exec(range ?? '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const [first, last] = m[1] ? [Number(m[1]), m[2] ? Math.min(Number(m[2]), size - 1) : size - 1] : [Math.max(0, size - Number(m[2])), size - 1];
+  if (m[1] && m[2] && Number(m[2]) < first) return null;
+  return first >= size ? 'outside' : [first, last];
 }
 
 function refuse(socket: Duplex, status: number, text: string): void {
