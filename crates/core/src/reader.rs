@@ -1,5 +1,6 @@
 //! A small read-only .xlsx/.xlsm reader: values, formulas and date formats.
 //! Never runs macros or formulas and never follows external links.
+use crate::kind::Kind;
 use crate::refs::{col_to_num, shift_formula};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
@@ -21,7 +22,7 @@ const MAX_COL: u32 = 16_384;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReadError {
-    /// Not a workbook, or not completely written yet.
+    /// Not an Office file, or not completely written yet.
     Invalid(String),
     Encrypted,
     TooLarge,
@@ -30,9 +31,9 @@ pub enum ReadError {
 impl std::fmt::Display for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Invalid(why) => write!(f, "Not a readable Excel workbook ({why})"),
+            Self::Invalid(why) => write!(f, "This file can’t be read ({why})"),
             Self::Encrypted => write!(f, "This version is password-protected, so its contents can’t be shown. You can still restore it."),
-            Self::TooLarge => write!(f, "This workbook is too large to compare. You can still restore it."),
+            Self::TooLarge => write!(f, "This file is too large to compare. You can still restore it."),
         }
     }
 }
@@ -84,12 +85,12 @@ pub struct Workbook {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Meta {
-    /// The name Excel stored in the file. It can be missing or wrong.
+    /// The name Office stored in the file. It can be missing or wrong.
     pub author: Option<String>,
     pub encrypted: bool,
 }
 
-/// Password-protected workbooks are stored in an OLE container instead of a zip.
+/// Password-protected files are stored in an OLE container instead of a zip.
 pub fn is_encrypted(buf: &[u8]) -> bool {
     buf.starts_with(&[0xd0, 0xcf, 0x11, 0xe0])
 }
@@ -231,13 +232,13 @@ fn resolve(dir: &str, target: &str) -> String {
 }
 
 /// Cheap check that a file was completely written, plus who saved it.
-pub fn read_meta(buf: &[u8]) -> Result<Meta> {
+pub fn read_meta(buf: &[u8], kind: Kind) -> Result<Meta> {
     if is_encrypted(buf) {
         return Ok(Meta { author: None, encrypted: true });
     }
     let mut p = Package::open(buf)?;
-    if !p.zip.file_names().flatten().any(|n| n.ends_with("workbook.xml")) {
-        return Err(invalid("no workbook inside"));
+    if !p.zip.file_names().flatten().any(|n| kind.is_main_part(&n)) {
+        return Err(invalid(format!("it isn’t a complete {} file", kind.app())));
     }
     let (mut author, mut inside) = (String::new(), false);
     // This runs on every save, so only a small part is ever unpacked.

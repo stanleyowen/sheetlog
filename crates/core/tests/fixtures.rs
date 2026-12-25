@@ -43,12 +43,12 @@ fn cancelling_stops() {
 #[test]
 fn meta_and_partial_files() {
     let buf = fs::read(root().join("sorted/a.xlsx")).unwrap();
-    assert_eq!(read_meta(&buf).unwrap().author.as_deref(), Some("Tester"));
+    assert_eq!(read_meta(&buf, Kind::Excel).unwrap().author.as_deref(), Some("Tester"));
     for cut in [0, 10, buf.len() / 2, buf.len() - 40] {
-        assert!(read_meta(&buf[..cut]).is_err());
+        assert!(read_meta(&buf[..cut], Kind::Excel).is_err());
     }
     let locked = [0xd0, 0xcf, 0x11, 0xe0, 0, 0];
-    assert!(read_meta(&locked).unwrap().encrypted);
+    assert!(read_meta(&locked, Kind::Word).unwrap().encrypted);
     assert_eq!(read_workbook(&locked).err(), Some(ReadError::Encrypted));
 }
 
@@ -96,7 +96,7 @@ fn damaged_files_never_panic() {
                     _ => drop(part.drain(i..(i + 1 + rnd(12)).min(part.len()))),
                 }
             });
-            let _ = read_meta(&buf);
+            let _ = read_meta(&buf, Kind::Excel);
             total += 1;
             if let Ok(w) = read_workbook(&buf) {
                 read += 1;

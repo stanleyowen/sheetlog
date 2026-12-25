@@ -14,9 +14,13 @@ struct World {
 
 /// A minimal workbook whose contents depend on `n`.
 fn book(n: u32) -> Vec<u8> {
+    office("xl/workbook.xml", n)
+}
+
+fn office(main: &str, n: u32) -> Vec<u8> {
     let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let o = zip::write::SimpleFileOptions::default();
-    z.start_file("xl/workbook.xml", o).unwrap();
+    z.start_file(main, o).unwrap();
     write!(z, "<workbook><!-- {n} --></workbook>").unwrap();
     z.start_file("docProps/core.xml", o).unwrap();
     write!(z, "<p><lastModifiedBy>Dewi</lastModifiedBy></p>").unwrap();
@@ -500,4 +504,53 @@ fn a_history_from_0_1_0_still_works() {
     drop(h);
     // The copy stands in for the file that was gone, as if it had been renamed.
     assert_eq!(History::open(&data).unwrap().files().unwrap().len(), 1);
+}
+
+#[test]
+fn word_and_powerpoint_files_are_kept_only_when_asked_for() {
+    let mut w = World::new();
+    w.save("a.xlsx", 1);
+    fs::write(w.dir.join("a.docx"), office("word/document2.xml", 1)).unwrap();
+    fs::write(w.dir.join("a.pptx"), office("ppt/presentation.xml", 1)).unwrap();
+    assert!(!w.h.kinds_chosen().unwrap());
+    assert_eq!(w.scan().new_versions, 1, "only Excel until someone chooses");
+    w.h.set_kinds(&Kind::ALL).unwrap();
+    assert!(w.h.kinds_chosen().unwrap());
+    assert_eq!(w.scan().new_versions, 2);
+
+    let files = w.h.files().unwrap();
+    assert_eq!(files.iter().map(|f| f.kind).collect::<Vec<_>>(), [Kind::Word, Kind::PowerPoint, Kind::Excel]);
+    // Budget.docx is not an older copy of Budget.xlsx.
+    assert!(w.h.suggestions(files[2].id).unwrap().is_empty());
+    assert!(w.h.link(files[2].id, files[0].id).is_err());
+
+    w.h.set_kinds(&[Kind::Excel]).unwrap();
+    assert!(!w.scan().changed);
+    assert!(w.h.files().unwrap().iter().all(|f| !f.missing), "switched off is not deleted");
+}
+
+#[test]
+fn a_file_must_be_what_its_name_says() {
+    let mut w = World::new();
+    w.h.set_kinds(&Kind::ALL).unwrap();
+    w.save("really a workbook.docx", 1);
+    assert_eq!(w.scan().new_versions, 0);
+}
+
+/// Word shortens the name of the file that says a document is open.
+#[test]
+fn replace_refuses_when_open_in_word() {
+    let mut w = World::new();
+    w.h.set_kinds(&[Kind::Word]).unwrap();
+    for (name, lock) in [("Letter.docx", "~$Letter.docx"), ("Letters.docx", "~$etters.docx"), ("Contract.docx", "~$ntract.docx"), ("合約書二零二六年版.docx", "~$書二零二六年版.docx")] {
+        let p = w.dir.join(name);
+        fs::write(&p, office("word/document.xml", 1)).unwrap();
+        w.scan();
+        let f = w.h.files().unwrap().into_iter().find(|f| f.name == name).unwrap();
+        fs::write(w.dir.join(lock), "x").unwrap();
+        let e = w.h.restore_replace(f.id, f.latest_id.unwrap()).unwrap_err().to_string();
+        assert!(e.contains("open in Word"), "{name}: {e}");
+        fs::remove_file(w.dir.join(lock)).unwrap();
+        w.h.restore_replace(f.id, f.latest_id.unwrap()).unwrap();
+    }
 }

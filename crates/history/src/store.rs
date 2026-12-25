@@ -1,6 +1,6 @@
 //! The index of folders, files and versions.
 use crate::objects::Objects;
-use crate::{told, Result};
+use crate::{told, Kind, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use serde::Serialize;
 use std::fs;
@@ -28,6 +28,7 @@ pub struct File {
     pub folder_id: i64,
     pub path: String,
     pub name: String,
+    pub kind: Kind,
     /// The file is no longer where it was. Its history is still here.
     pub missing: bool,
     pub versions: i64,
@@ -117,6 +118,8 @@ fn to_file(r: &Row) -> rusqlite::Result<File> {
         id: r.get(0)?,
         folder_id: r.get(1)?,
         name: file_name(&path),
+        // Only files of a known kind are ever added.
+        kind: Kind::of(&path).unwrap_or(Kind::Excel),
         path,
         missing: r.get(3)?,
         versions: r.get(4)?,
@@ -196,6 +199,24 @@ impl History {
         }
         self.db.execute("UPDATE folders SET watching = 0 WHERE id = ?1", [id])?;
         Ok(())
+    }
+
+    /// The kinds of files to keep. Sheetlog 0.1.0 only knew Excel files, and nobody who chose
+    /// folders for those has agreed to copies of their other documents.
+    pub fn kinds(&self) -> Result<Vec<Kind>> {
+        Ok(match self.setting("kinds")? {
+            Some(s) => s.split(',').filter_map(Kind::from_key).collect(),
+            None => vec![Kind::Excel],
+        })
+    }
+
+    pub fn set_kinds(&self, kinds: &[Kind]) -> Result<()> {
+        self.set_setting("kinds", &kinds.iter().map(|k| k.key()).collect::<Vec<_>>().join(","))
+    }
+
+    /// Whether someone has said which kinds to keep.
+    pub fn kinds_chosen(&self) -> Result<bool> {
+        Ok(self.setting("kinds")?.is_some())
     }
 
     pub fn files(&self) -> Result<Vec<File>> {
@@ -285,6 +306,9 @@ impl History {
         if file_id == source_id {
             return told("A file can’t be added to itself.");
         }
+        if self.file(file_id)?.kind != self.file(source_id)?.kind {
+            return told("Only files of the same type can share a timeline.");
+        }
         self.db.execute("INSERT OR IGNORE INTO links (file_id, source_id) VALUES (?1, ?2)", [file_id, source_id])?;
         Ok(())
     }
@@ -305,7 +329,7 @@ impl History {
             .collect::<rusqlite::Result<_>>()?;
         let dir = |p: &str| Path::new(p).parent().map(Path::to_path_buf);
         let mut all = self.files()?;
-        all.retain(|f| f.id != me.id && !linked.contains(&f.id) && !stem.is_empty() && dir(&f.path) == dir(&me.path) && family(&f.name) == stem);
+        all.retain(|f| f.id != me.id && f.kind == me.kind && !linked.contains(&f.id) && !stem.is_empty() && dir(&f.path) == dir(&me.path) && family(&f.name) == stem);
         Ok(all)
     }
 

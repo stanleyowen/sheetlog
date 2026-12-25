@@ -1,7 +1,7 @@
 use crate::objects::write_synced;
 use crate::scan::{capture, open_plain, stamp};
 use crate::store::History;
-use crate::{told, Result};
+use crate::{told, Kind, Result};
 use chrono::{Local, TimeZone};
 use std::collections::HashSet;
 use std::fs;
@@ -46,11 +46,11 @@ impl History {
         let Some(dir) = path.parent().filter(|d| d.is_dir()) else {
             return told("The folder this file was in can’t be reached. If it’s on a USB or network drive, connect it and try again.");
         };
-        if dir.join(format!("~${}", file.name)).exists() {
-            return told(format!("“{}” is open in Excel. Close it and try again, or save this version as a copy.", file.name));
+        if is_open(dir, &file.name) {
+            return told(format!("“{}” is open in {}. Close it and try again, or save this version as a copy.", file.name, file.kind.app()));
         }
         if path.extension().map(|e| e.to_ascii_lowercase()) != Path::new(&version.file_name).extension().map(|e| e.to_ascii_lowercase()) {
-            return told("This version is a different type of Excel file. Save it as a copy instead.");
+            return told("This version is a different type of file. Save it as a copy instead.");
         }
         // What is there now is kept first. Its size and time say whether it changed since.
         let current = match fs::symlink_metadata(path) {
@@ -81,6 +81,16 @@ impl History {
         capture(self, file.folder_id, path, &HashSet::from([path]))?;
         Ok(())
     }
+}
+
+/// Office puts a small `~$` file next to a file while it is open. Excel and PowerPoint add `~$` in
+/// front of the name. Word instead replaces the first one or two letters, if the name is long enough.
+fn is_open(dir: &Path, name: &str) -> bool {
+    let skip = if Kind::of(name) == Some(Kind::Word) { 0..=2 } else { 0..=0 };
+    skip.into_iter().any(|n| {
+        let rest: String = name.chars().skip(n).collect();
+        dir.join(format!("~${rest}")).exists()
+    })
 }
 
 /// Hard to guess, so nobody can put something in the way of a temporary file.

@@ -1,7 +1,8 @@
-//! Finds saved spreadsheets by looking at folders regularly. File events would be quicker,
+//! Finds saved Office files by looking at folders regularly. File events would be quicker,
 //! but they are unreliable on network and USB drives, which is where this matters most.
 use crate::store::{plain_path, History};
 use crate::{Error, Result};
+use sheetlog_core::Kind;
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -46,19 +47,17 @@ pub(crate) fn stamp(m: &fs::Metadata) -> Stamp {
     Stamp { size: m.len() as i64, mtime }
 }
 
-fn is_spreadsheet(name: &str) -> bool {
-    // `~$Budget.xlsx` is Excel's note that Budget.xlsx is open.
-    !name.starts_with("~$")
-        && !name.starts_with('.')
-        && name.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case("xlsx") || e.eq_ignore_ascii_case("xlsm"))
+fn is_wanted(name: &str, kinds: &[Kind]) -> bool {
+    // `~$Budget.xlsx` is Office's note that Budget.xlsx is open.
+    !name.starts_with("~$") && !name.starts_with('.') && Kind::of(name).is_some_and(|k| kinds.contains(&k))
 }
 
 fn skip_dir(name: &str) -> bool {
     name.starts_with('.') || ["node_modules", "$RECYCLE.BIN", "System Volume Information", "Library"].contains(&name)
 }
 
-/// Lists spreadsheets. Returns false if some subfolder couldn't be read.
-fn list(root: &Path, skip: &Path, out: &mut Vec<(PathBuf, Stamp)>) -> std::io::Result<bool> {
+/// Lists files of these kinds. Returns false if some subfolder couldn't be read.
+fn list(root: &Path, skip: &Path, kinds: &[Kind], out: &mut Vec<(PathBuf, Stamp)>) -> std::io::Result<bool> {
     let mut complete = true;
     let mut dirs = vec![root.to_path_buf()];
     while let Some(dir) = dirs.pop() {
@@ -81,7 +80,7 @@ fn list(root: &Path, skip: &Path, out: &mut Vec<(PathBuf, Stamp)>) -> std::io::R
             let Ok(kind) = e.file_type() else { continue };
             if kind.is_dir() && !skip_dir(&name) && e.path() != skip {
                 dirs.push(e.path());
-            } else if kind.is_file() && is_spreadsheet(&name) {
+            } else if kind.is_file() && is_wanted(&name, kinds) {
                 match e.metadata() {
                     Ok(m) => out.push((e.path(), stamp(&m))),
                     Err(_) => complete = false,
@@ -102,19 +101,20 @@ impl Scanner {
     /// Looks at every watched folder once.
     pub fn scan(&mut self, h: &mut History) -> Result<ScanReport> {
         let mut report = ScanReport::default();
+        let kinds = h.kinds()?;
         for folder in h.folders()?.into_iter().filter(|f| f.watching) {
             let mut found = Vec::new();
             // Not reachable, for example an unplugged drive. Its files are not gone.
-            let Ok(complete) = list(Path::new(&folder.path), &plain_path(h.dir.clone()), &mut found) else {
+            let Ok(complete) = list(Path::new(&folder.path), &plain_path(h.dir.clone()), &kinds, &mut found) else {
                 report.offline.push(folder.id);
                 continue;
             };
-            self.scan_folder(h, folder.id, found, complete, &mut report)?;
+            self.scan_folder(h, folder.id, &kinds, found, complete, &mut report)?;
         }
         Ok(report)
     }
 
-    fn scan_folder(&mut self, h: &mut History, folder: i64, found: Vec<(PathBuf, Stamp)>, complete: bool, report: &mut ScanReport) -> Result<()> {
+    fn scan_folder(&mut self, h: &mut History, folder: i64, kinds: &[Kind], found: Vec<(PathBuf, Stamp)>, complete: bool, report: &mut ScanReport) -> Result<()> {
         let mut known: HashMap<String, Known> = h
             .db
             .prepare_cached("SELECT path, id, disk_size, disk_mtime, missing FROM files WHERE folder_id = ?1")?
@@ -167,7 +167,8 @@ impl Scanner {
             }
         }
         if complete {
-            for (path, k) in known.iter().filter(|(_, k)| !k.missing) {
+            // Files of a kind that is switched off weren't looked for, so they aren't gone.
+            for (path, k) in known.iter().filter(|(p, k)| !k.missing && Kind::of(p).is_some_and(|k| kinds.contains(&k))) {
                 // The path is checked too: a file that was just recognised as renamed has a new one.
                 report.changed |= h.db.execute("UPDATE files SET missing = 1 WHERE id = ?1 AND path = ?2", params![k.id, path])? > 0;
             }
@@ -208,6 +209,7 @@ pub(crate) fn open_plain(path: &Path) -> Result<(fs::File, fs::Metadata)> {
 
 /// Reads a file only if it is complete and nobody changed it meanwhile.
 fn read_stable(path: &Path) -> Result<(Vec<u8>, Stamp, sheetlog_core::Meta)> {
+    let Some(kind) = path.to_str().and_then(Kind::of) else { return crate::told("This isn’t a kind of file Sheetlog keeps.") };
     let (f, before) = open_plain(path)?;
     if before.len() > MAX_FILE {
         return crate::told("This file is larger than 500 MB, so its versions aren’t kept.");
@@ -219,9 +221,9 @@ fn read_stable(path: &Path) -> Result<(Vec<u8>, Stamp, sheetlog_core::Meta)> {
         return crate::told("The file was still being saved.");
     }
     // A bug in the reader must never stop other files from being kept.
-    match std::panic::catch_unwind(|| sheetlog_core::read_meta(&data)) {
+    match std::panic::catch_unwind(|| sheetlog_core::read_meta(&data, kind)) {
         Ok(Ok(meta)) => Ok((data, after, meta)),
-        _ => crate::told("This doesn’t look like a complete Excel file."),
+        _ => crate::told(format!("This doesn’t look like a complete {} file.", kind.app())),
     }
 }
 
@@ -247,6 +249,9 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
         id = candidates
             .into_iter()
             .find(|(_, p, f)| {
+                if Kind::of(p) != Kind::of(text) {
+                    return false;
+                }
                 let p = Path::new(p);
                 // The parent must be reachable: files on an unplugged drive haven't moved.
                 if *f == folder { !present.contains(p) } else { !p.exists() && p.parent().is_some_and(Path::is_dir) }

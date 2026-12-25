@@ -1,5 +1,5 @@
 //! Small files made to use up memory or time. Each must be refused or kept small.
-use sheetlog_core::{preview_workbook, read_meta, read_workbook, ReadError};
+use sheetlog_core::{Kind, preview_workbook, read_meta, read_workbook, ReadError};
 
 fn file(name: &str) -> Vec<u8> {
     std::fs::read(format!("{}/tests/limits/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -26,13 +26,13 @@ fn thousands_of_sheets_are_refused() {
 #[test]
 fn a_huge_author_field_is_not_unpacked() {
     // Checked on every save, so it must stay cheap: only the start of the part is read.
-    assert!(read_meta(&file("large-author.xlsx")).unwrap().author.is_none_or(|a| a.chars().count() <= 200));
+    assert!(read_meta(&file("large-author.xlsx"), Kind::Excel).unwrap().author.is_none_or(|a| a.chars().count() <= 200));
 }
 
 #[test]
 fn millions_of_parts_are_refused() {
-    assert_eq!(read_meta(&many_parts(200_000)).err(), Some(ReadError::TooLarge));
-    assert!(read_meta(&many_parts(5_000)).is_ok());
+    assert_eq!(read_meta(&many_parts(200_000), Kind::Excel).err(), Some(ReadError::TooLarge));
+    assert!(read_meta(&many_parts(5_000), Kind::Excel).is_ok());
 }
 
 /// Each part listed takes 47 bytes in the file, but several hundred in memory.
