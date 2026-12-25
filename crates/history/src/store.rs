@@ -49,6 +49,9 @@ pub struct Version {
     pub author: Option<String>,
     pub encrypted: bool,
     pub label: Option<String>,
+    /// How the system marked the file: empty if it didn't, `None` if that wasn't recorded.
+    #[serde(skip)]
+    pub(crate) mark: Option<Vec<u8>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -68,21 +71,24 @@ CREATE TABLE IF NOT EXISTS files (
 CREATE TABLE IF NOT EXISTS versions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   hash TEXT NOT NULL, size INTEGER NOT NULL, saved_at INTEGER NOT NULL,
-  author TEXT, encrypted INTEGER NOT NULL DEFAULT 0, label TEXT);
+  author TEXT, encrypted INTEGER NOT NULL DEFAULT 0, label TEXT, mark BLOB);
 CREATE INDEX IF NOT EXISTS versions_file ON versions(file_id, id);
 CREATE INDEX IF NOT EXISTS versions_hash ON versions(hash);
 CREATE TABLE IF NOT EXISTS links (
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   source_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE, PRIMARY KEY (file_id, source_id));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-PRAGMA user_version = 1;
 ";
+
+/// Raised whenever the tables change. Older histories are brought up to date when opened.
+const CURRENT: i64 = 2;
+const FROM_1: &str = "ALTER TABLE versions ADD COLUMN mark BLOB;";
 
 pub(crate) fn file_name(path: &str) -> String {
     Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
 }
 
-const VERSION: &str = "SELECT v.id, v.file_id, f.path, v.hash, v.size, v.saved_at, v.author, v.encrypted, v.label
+const VERSION: &str = "SELECT v.id, v.file_id, f.path, v.hash, v.size, v.saved_at, v.author, v.encrypted, v.label, v.mark
   FROM versions v JOIN files f ON f.id = v.file_id";
 
 fn to_version(r: &Row) -> rusqlite::Result<Version> {
@@ -96,6 +102,7 @@ fn to_version(r: &Row) -> rusqlite::Result<Version> {
         author: r.get(6)?,
         encrypted: r.get(7)?,
         label: r.get(8)?,
+        mark: r.get(9)?,
     })
 }
 
@@ -127,16 +134,22 @@ impl History {
             fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
         }
         let dir = dir.canonicalize()?;
-        let db = Connection::open(dir.join("history.db"))?;
+        let mut db = Connection::open(dir.join("history.db"))?;
         db.busy_timeout(Duration::from_secs(15))?;
         db.pragma_update(None, "journal_mode", "WAL")?;
         db.pragma_update(None, "foreign_keys", true)?;
         // Deleted history should not linger inside the database file.
         db.pragma_update(None, "secure_delete", true)?;
-        if db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? > 1 {
-            return told("This history was made by a newer version of Sheetlog. Please update the app.");
+        // All or nothing, so an interrupted update starts over instead of leaving half of it.
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        match tx.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? {
+            0 => tx.execute_batch(SCHEMA)?,
+            1 => tx.execute_batch(FROM_1)?,
+            CURRENT => {}
+            _ => return told("This history was made by a newer version of Sheetlog. Please update the app."),
         }
-        db.execute_batch(SCHEMA)?;
+        tx.pragma_update(None, "user_version", CURRENT)?;
+        tx.commit()?;
         let objects = Objects::open(dir.join("objects"))?;
         Ok(Self { dir, db, objects })
     }
@@ -201,12 +214,17 @@ impl History {
     /// Finds a file by its path as another program writes it, for example `file:///C:/My%20Files/a.xlsx`.
     pub fn find(&self, written: &str) -> Result<Option<File>> {
         let get = |p: &str| self.db.query_row(&format!("{FILE} WHERE f.path = ?1"), [p], to_file).optional();
+        let watched: Vec<String> = self.folders()?.into_iter().map(|f| f.path).collect();
         let bare = written.strip_prefix("file://").map(|p| if p.as_bytes().get(2) == Some(&b':') { &p[1..] } else { p });
         for p in [Some(written.to_string()), bare.map(decode)].into_iter().flatten() {
             if let Some(f) = get(&p)? {
                 return Ok(Some(f));
             }
             // The same file under another spelling: different capitals, or through a link.
+            // This touches the disk with a path that another program chose, so only some may.
+            if !may_look_up(&p, cfg!(windows), &watched) {
+                continue;
+            }
             if let Some(real) = Path::new(&p).canonicalize().ok().map(plain_path) {
                 if let Some(f) = real.to_str().map(get).transpose()?.flatten() {
                     return Ok(Some(f));
@@ -230,6 +248,21 @@ impl History {
             Some(v) => Ok(v),
             None => told("That version no longer exists."),
         }
+    }
+
+    /// Whether a version is shown in a file's timeline: its own, or an older copy's added to it.
+    pub fn in_timeline(&self, file_id: i64, version_id: i64) -> Result<bool> {
+        Ok(self.db.prepare_cached(
+            "SELECT 1 FROM versions v WHERE v.id = ?2 AND (v.file_id = ?1 OR v.file_id IN (SELECT source_id FROM links WHERE file_id = ?1))",
+        )?.exists([file_id, version_id])?)
+    }
+
+    /// A version, only if it belongs to this file's timeline.
+    pub(crate) fn version_of(&self, file_id: i64, version_id: i64) -> Result<Version> {
+        if !self.in_timeline(file_id, version_id)? {
+            return told("That version isn’t part of this file’s history.");
+        }
+        self.version(version_id)
     }
 
     pub fn latest(&self, file_id: i64) -> Result<Option<Version>> {
@@ -293,14 +326,6 @@ impl History {
         Ok(())
     }
 
-    /// Marks a copy of a version the way its file is marked, or as unknown if the file is gone.
-    pub fn mark_copy(&self, version: &Version, copy: &Path) {
-        match self.file(version.file_id).map(|f| PathBuf::from(f.path)) {
-            Ok(path) if path.is_file() => crate::carry_mark(&path, copy),
-            _ => crate::mark_untrusted(copy),
-        }
-    }
-
     pub fn forget_everything(&mut self) -> Result<()> {
         self.db.execute_batch("BEGIN IMMEDIATE; DELETE FROM folders; DELETE FROM settings; COMMIT;")?;
         self.sweep()?;
@@ -332,6 +357,31 @@ impl History {
         self.db.execute("INSERT INTO settings VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2", [key, value])?;
         Ok(())
     }
+}
+
+/// Whether it is safe to ask the system about a path written by another program. Merely asking
+/// Windows about `\\server\share` makes it sign in to that server, which tells the server who is
+/// asking and gives it something to guess their password from. So only ordinary local paths are
+/// allowed, and servers that already hold a watched folder.
+fn may_look_up(path: &str, windows: bool, watched: &[String]) -> bool {
+    let is_slash = |c: char| c == '/' || windows && c == '\\';
+    if path.contains('\0') || path.split(is_slash).any(|part| part == "..") {
+        return false;
+    }
+    if !windows {
+        // Looking inside /net connects to the server named there.
+        return path.starts_with('/') && path.split('/').find(|part| !part.is_empty() && *part != ".").is_some_and(|first| !first.eq_ignore_ascii_case("net"));
+    }
+    if let [drive, b':', b'\\' | b'/', ..] = path.as_bytes() {
+        return drive.is_ascii_alphabetic();
+    }
+    let share = |p: &str| {
+        let mut parts = p.strip_prefix(is_slash)?.strip_prefix(is_slash)?.split(is_slash);
+        let (server, share) = (parts.next()?, parts.next()?);
+        // `\\?\` and `\\.\` are other ways to reach anything at all.
+        (!matches!(server, "" | "?" | ".") && !share.is_empty()).then(|| (server.to_lowercase(), share.to_lowercase()))
+    };
+    share(path).is_some_and(|s| watched.iter().any(|w| share(w).as_ref() == Some(&s)))
 }
 
 /// `%20` and the like.
@@ -375,5 +425,26 @@ mod tests {
         }
         assert_ne!(super::family("Budget Jakarta.xlsx"), "budget");
         assert_eq!(super::family("2026.xlsx"), "");
+    }
+
+    #[test]
+    fn only_harmless_paths_are_looked_up() {
+        let watched = [r"C:\Finance".to_string(), r"\\NAS\Office\Budgets".to_string()];
+        let windows = |p: &str| super::may_look_up(p, true, &watched);
+        for ok in [r"C:\finance\A.xlsx", "d:/x.xlsx", r"\\nas\office\Budgets\a.xlsx", "//NAS/OFFICE/a.xlsx"] {
+            assert!(windows(ok), "{ok}");
+        }
+        for bad in [
+            r"\\evil.example\share\a.xlsx", "//evil.example/share/a.xlsx", r"\/evil.example\share\a.xlsx", r"\\nas\other\a.xlsx", r"\\nas@SSL\office\a.xlsx",
+            r"\\?\UNC\evil.example\share\a.xlsx", r"\\.\UNC\evil.example\share\a", r"\??\UNC\evil.example\share\a", r"\\.\pipe\x", r"\\?\C:\a.xlsx",
+            r"\\nas\office\..\..\evil\a.xlsx", r"C:\..\a.xlsx", "C:a.xlsx", "a.xlsx", r"\a.xlsx", r"\\nas", r"\\\nas\office", "", "C:\\a\0.xlsx",
+        ] {
+            assert!(!windows(bad), "{bad}");
+        }
+        let unix = |p: &str| super::may_look_up(p, false, &watched);
+        assert!(unix("/Users/dewi/./a.xlsx") && unix("/Volumes/USB/network/a.xlsx"));
+        for bad in ["/net/evil.example/a.xlsx", "//net/evil/a", "/./Net/evil/a", "/Users/../net/evil/a", "a.xlsx", ""] {
+            assert!(!unix(bad), "{bad}");
+        }
     }
 }

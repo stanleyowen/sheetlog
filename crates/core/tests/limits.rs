@@ -28,3 +28,29 @@ fn a_huge_author_field_is_not_unpacked() {
     // Checked on every save, so it must stay cheap: only the start of the part is read.
     assert!(read_meta(&file("large-author.xlsx")).unwrap().author.is_none_or(|a| a.chars().count() <= 200));
 }
+
+#[test]
+fn millions_of_parts_are_refused() {
+    assert_eq!(read_meta(&many_parts(200_000)).err(), Some(ReadError::TooLarge));
+    assert!(read_meta(&many_parts(5_000)).is_ok());
+}
+
+/// Each part listed takes 47 bytes in the file, but several hundred in memory.
+fn many_parts(n: u64) -> Vec<u8> {
+    let mut b = Vec::new();
+    let put = |b: &mut Vec<u8>, sizes: &[(u64, usize)]| sizes.iter().for_each(|(v, n)| b.extend(&v.to_le_bytes()[..*n]));
+    let name = b"xl/workbook.xml";
+    put(&mut b, &[(0x0403_4b50, 4), (20, 2), (0, 2), (0, 2), (0, 2), (33, 2), (0, 4), (0, 4), (0, 4), (name.len() as u64, 2), (0, 2)]);
+    b.extend(name);
+    let start = b.len() as u64;
+    for i in 0..n {
+        let name = if i == 0 { name.to_vec() } else { format!("{i:x}").into_bytes() };
+        put(&mut b, &[(0x0201_4b50, 4), (20, 2), (20, 2), (0, 2), (0, 2), (0, 2), (33, 2), (0, 4), (0, 4), (0, 4), (name.len() as u64, 2), (0, 8), (0, 4), (0, 4)]);
+        b.extend(&name);
+    }
+    let end = b.len() as u64;
+    put(&mut b, &[(0x0606_4b50, 4), (44, 8), (45, 2), (45, 2), (0, 4), (0, 4), (n, 8), (n, 8), (end - start, 8), (start, 8)]);
+    put(&mut b, &[(0x0706_4b50, 4), (0, 4), (end, 8), (1, 4)]);
+    put(&mut b, &[(0x0605_4b50, 4), (0, 4), (0xffff, 2), (0xffff, 2), (0xffff_ffff, 4), (0xffff_ffff, 4), (0, 2)]);
+    b
+}

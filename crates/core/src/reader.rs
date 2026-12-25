@@ -12,6 +12,7 @@ const MAX_UNPACKED: u64 = 1 << 30;
 const MAX_CELLS: usize = 8_000_000;
 /// A shared formula is written once but copied into every cell that uses it.
 const MAX_COPIED: u64 = 256 << 20;
+const MAX_PARTS: usize = 100_000;
 const MAX_SHEETS: usize = 1000;
 /// Excel allows 31 characters.
 const MAX_SHEET_NAME: usize = 255;
@@ -176,6 +177,11 @@ impl<'a> Package<'a> {
     fn open(buf: &'a [u8]) -> Result<Self> {
         if is_encrypted(buf) {
             return Err(ReadError::Encrypted);
+        }
+        // Every listed part takes memory, even an empty one. Real files have a few thousand at most.
+        // Counting where the records start can't be fooled by what the file says about itself.
+        if memchr::memmem::find_iter(buf, b"PK\x01\x02").take(MAX_PARTS + 1).count() > MAX_PARTS {
+            return Err(ReadError::TooLarge);
         }
         let zip = zip::ZipArchive::new(Cursor::new(buf)).map_err(invalid)?;
         Ok(Self { zip, left: MAX_UNPACKED })

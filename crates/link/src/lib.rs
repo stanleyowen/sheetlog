@@ -5,5 +5,5 @@
 mod client;
 mod crypto;
 
-pub use client::{check_address, connect, Handler, Link, State};
+pub use client::{check_address, connect, Handler, Link, Opened, State};
 pub use crypto::Code;

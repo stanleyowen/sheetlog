@@ -11,7 +11,7 @@ impl History {
     /// Puts a version next to the file under a new name. Never overwrites anything.
     pub fn restore_copy(&self, file_id: i64, version_id: i64) -> Result<PathBuf> {
         let file = self.file(file_id)?;
-        let version = self.version(version_id)?;
+        let version = self.version_of(file_id, version_id)?;
         let data = self.contents(&version)?;
         let path = Path::new(&file.path);
         let Some(dir) = path.parent().filter(|d| d.is_dir()) else {
@@ -29,7 +29,7 @@ impl History {
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(e) => return Err(e.into()),
                 Ok(_) => {
-                    crate::carry_mark(path, &to);
+                    self.mark_copy(&version, &to);
                     return Ok(to);
                 }
             }
@@ -40,7 +40,7 @@ impl History {
     /// Replaces the file with a version, after making sure its current contents are kept.
     pub fn restore_replace(&mut self, file_id: i64, version_id: i64) -> Result<()> {
         let file = self.file(file_id)?;
-        let version = self.version(version_id)?;
+        let version = self.version_of(file_id, version_id)?;
         let data = self.contents(&version)?;
         let path = Path::new(&file.path);
         let Some(dir) = path.parent().filter(|d| d.is_dir()) else {
@@ -71,7 +71,7 @@ impl History {
             if !same_file(&ours, &tmp) {
                 return told("Something else changed the folder meanwhile, so the file was left alone. Please try again.");
             }
-            crate::carry_mark(path, &tmp);
+            self.mark_copy(&version, &tmp);
             Ok(fs::rename(&tmp, path)?)
         })();
         if swap.is_err() && same_file(&ours, &tmp) {

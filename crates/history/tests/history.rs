@@ -380,3 +380,124 @@ fn a_named_pipe_does_not_hold_up_the_scan() {
     });
     assert_eq!(wait.recv_timeout(std::time::Duration::from_secs(10)), Ok(1));
 }
+
+/// A version may only go next to a file whose timeline shows it. Otherwise a private
+/// spreadsheet could be written into someone else's shared folder.
+#[test]
+fn versions_of_other_files_are_not_restored() {
+    let mut w = World::new();
+    let shared = w.save("shared/list.xlsx", 1);
+    w.save("private/salaries.xlsx", 2);
+    w.scan();
+    let files = w.h.files().unwrap();
+    let id = |n: &str| files.iter().find(|f| f.name == n).unwrap().id;
+    let secret = w.h.latest(id("salaries.xlsx")).unwrap().unwrap().id;
+    assert!(w.h.restore_copy(id("list.xlsx"), secret).is_err());
+    assert!(w.h.restore_replace(id("list.xlsx"), secret).is_err());
+    assert_eq!(fs::read(&shared).unwrap(), book(1));
+    assert_eq!(fs::read_dir(shared.parent().unwrap()).unwrap().count(), 1);
+    // Once it is part of the timeline, it may.
+    w.h.link(id("list.xlsx"), id("salaries.xlsx")).unwrap();
+    assert!(w.h.restore_copy(id("list.xlsx"), secret).is_ok());
+}
+
+/// Sets and reads the system's mark for files from the internet.
+#[cfg(any(windows, target_os = "macos"))]
+mod mark {
+    use std::path::Path;
+    #[cfg(windows)]
+    pub const WEB: &str = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://example.com/\r\n";
+    #[cfg(target_os = "macos")]
+    pub const WEB: &str = "0083;65a00000;Safari;11111111-2222-3333-4444-555555555555";
+
+    pub fn set(p: &Path) {
+        #[cfg(windows)]
+        std::fs::write(format!("{}:Zone.Identifier", p.display()), WEB).unwrap();
+        #[cfg(target_os = "macos")]
+        xattr::set(p, "com.apple.quarantine", WEB.as_bytes()).unwrap();
+    }
+    pub fn get(p: &Path) -> Option<String> {
+        #[cfg(windows)]
+        return std::fs::read_to_string(format!("{}:Zone.Identifier", p.display())).ok();
+        #[cfg(target_os = "macos")]
+        return xattr::get(p, "com.apple.quarantine").unwrap().map(|m| String::from_utf8(m).unwrap());
+    }
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn restored_versions_are_as_untrusted_as_they_were() {
+    let mut w = World::new();
+    let web = w.save("Budget v1.xlsm", 1);
+    mark::set(&web);
+    let own = w.save("Budget v2.xlsm", 2);
+    w.scan();
+    let files = w.h.files().unwrap();
+    let id = |n: &str| files.iter().find(|f| f.name.contains(n)).unwrap().id;
+    let (from_web, trusted) = (w.h.latest(id("v1")).unwrap().unwrap().id, w.h.latest(id("v2")).unwrap().unwrap().id);
+    w.h.link(id("v2"), id("v1")).unwrap();
+
+    // Shown in the timeline of a file that isn't marked, which must not make it trusted.
+    let copy = w.h.restore_copy(id("v2"), from_web).unwrap();
+    assert_eq!(mark::get(&copy).as_deref(), Some(mark::WEB));
+    assert_eq!(mark::get(&w.h.restore_copy(id("v2"), trusted).unwrap()), None);
+    w.h.restore_replace(id("v2"), from_web).unwrap();
+    assert_eq!(mark::get(&own).as_deref(), Some(mark::WEB));
+
+    // The original is gone, so there is nothing left to take the mark from.
+    fs::remove_file(&web).unwrap();
+    assert!(mark::get(&w.h.restore_copy(id("v1"), from_web).unwrap()).is_some());
+}
+
+/// The tables as Sheetlog 0.1.0 made them.
+const V1: &str = "
+CREATE TABLE folders (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, watching INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE files (
+  id INTEGER PRIMARY KEY, folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+  path TEXT NOT NULL UNIQUE, missing INTEGER NOT NULL DEFAULT 0,
+  disk_size INTEGER NOT NULL, disk_mtime INTEGER NOT NULL);
+CREATE TABLE versions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  hash TEXT NOT NULL, size INTEGER NOT NULL, saved_at INTEGER NOT NULL,
+  author TEXT, encrypted INTEGER NOT NULL DEFAULT 0, label TEXT);
+CREATE INDEX versions_file ON versions(file_id, id);
+CREATE INDEX versions_hash ON versions(hash);
+CREATE TABLE links (
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  source_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE, PRIMARY KEY (file_id, source_id));
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+PRAGMA user_version = 1;";
+
+#[test]
+fn a_history_from_0_1_0_still_works() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let (dir, data) = (root.join("docs"), root.join("data"));
+    fs::create_dir(&dir).unwrap();
+    let hash = blake3::hash(&book(1)).to_hex().to_string();
+    fs::create_dir_all(data.join("objects").join(&hash[..2])).unwrap();
+    fs::write(data.join("objects").join(&hash[..2]).join(&hash), book(1)).unwrap();
+    let db = rusqlite::Connection::open(data.join("history.db")).unwrap();
+    db.execute_batch(V1).unwrap();
+    let path = |p: &Path| p.to_str().unwrap().trim_start_matches(r"\\?\").to_string();
+    db.execute("INSERT INTO folders VALUES (1, ?1, 1)", [path(&dir)]).unwrap();
+    db.execute("INSERT INTO files VALUES (1, 1, ?1, 0, 0, 0)", [path(&dir.join("gone.xlsm"))]).unwrap();
+    db.execute("INSERT INTO versions VALUES (7, 1, ?1, 5, 1700000000000, 'Dewi', 0, 'Sent')", [&hash]).unwrap();
+    db.execute("INSERT INTO settings VALUES ('panel_code', 'x')", []).unwrap();
+    drop(db);
+
+    let mut h = History::open(&data).unwrap();
+    let v = h.timeline(1).unwrap();
+    assert_eq!((v.len(), v[0].id, v[0].label.as_deref()), (1, 7, Some("Sent")));
+    let copy = h.restore_copy(1, 7).unwrap();
+    assert_eq!(fs::read(&copy).unwrap(), book(1));
+    // Nobody knows where it came from, so it isn't trusted.
+    #[cfg(any(windows, target_os = "macos"))]
+    assert!(mark::get(&copy).is_some());
+    assert_eq!(h.setting("panel_code").unwrap().as_deref(), Some("x"));
+    Scanner::default().scan(&mut h).unwrap();
+    // Opening it again must not try to update it a second time.
+    drop(h);
+    // The copy stands in for the file that was gone, as if it had been renamed.
+    assert_eq!(History::open(&data).unwrap().files().unwrap().len(), 1);
+}

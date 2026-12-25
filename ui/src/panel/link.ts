@@ -102,6 +102,8 @@ export class PanelLink {
   }
 
   private hello(): void {
+    // Sheetlog starts every connection with nothing open, so the panel has to ask for its file again.
+    this.set('connecting');
     this.drop('Sheetlog was disconnected. Try again in a moment.');
     crypto.getRandomValues(this.ours);
     this.socket?.send(new Uint8Array([HELLO, ...this.ours]));

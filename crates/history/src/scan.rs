@@ -231,6 +231,7 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
     let (data, at, meta) = read_stable(path)?;
     let Some(text) = path.to_str() else { return crate::told("The file name can’t be read.") };
     let hash = blake3::hash(&data).to_hex().to_string();
+    let mark = crate::mark::read(path);
     // The write lock is taken before storing the contents, so a clean-up can't remove them in between.
     let tx = h.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let mut id: Option<i64> = tx.query_row("SELECT id FROM files WHERE path = ?1", [text], |r| r.get(0)).optional()?;
@@ -278,8 +279,8 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
         let saved = at.mtime / 1_000_000;
         let saved = if last.is_some_and(|l| saved <= l.1) || saved > now { now } else { saved };
         tx.execute(
-            "INSERT INTO versions (file_id, hash, size, saved_at, author, encrypted) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, hash, at.size, saved, meta.author, meta.encrypted],
+            "INSERT INTO versions (file_id, hash, size, saved_at, author, encrypted, mark) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![id, hash, at.size, saved, meta.author, meta.encrypted, mark],
         )?;
     }
     tx.commit()?;

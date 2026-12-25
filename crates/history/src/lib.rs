@@ -6,7 +6,6 @@ mod retention;
 mod scan;
 mod store;
 
-pub use mark::{carry_mark, mark_untrusted};
 pub use scan::{Problem, ScanReport, Scanner};
 pub use store::{File, Folder, History, Usage, Version};
 
