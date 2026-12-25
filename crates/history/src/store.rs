@@ -396,6 +396,13 @@ impl History {
         Ok(self.db.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0)).optional()?)
     }
 
+    /// Replaces a secret, and clears the old one out of the database's journal too.
+    pub fn set_secret(&self, key: &str, value: &str) -> Result<()> {
+        self.set_setting(key, value)?;
+        self.db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
+
     pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
         self.db.execute("INSERT INTO settings VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2", [key, value])?;
         Ok(())

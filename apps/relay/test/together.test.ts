@@ -110,3 +110,70 @@ test('mistyped codes are caught', () => {
   assert.equal(parseCode(CODE.toUpperCase().replaceAll('-', ' '))?.length, 20);
   for (const bad of ['', 'abcd', `${CODE}0`, CODE.replace('z', 'u')]) assert.equal(parseCode(bad), null);
 });
+
+/** A server that also plays Sheetlog, so it can misbehave with messages the panel would accept. */
+async function impostor(act: (sealed: (text: string, pieces?: number) => Promise<Buffer[]>, ws: WebSocket, request: { id: number; method: string }, connection: number) => Promise<void>, greet = (_: number) => true) {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+  after(() => { server.clients.forEach((c) => c.terminate()); server.close(); });
+  await new Promise((r) => server.on('listening', r));
+  const secret = await crypto.subtle.importKey('raw', parseCode(CODE)!, 'HKDF', false, ['deriveBits']);
+  let connections = 0;
+  server.on('connection', (ws) => {
+    const connection = ++connections;
+    let [up, down, sent, got] = [null as CryptoKey | null, null as CryptoKey | null, 0, 0];
+    const iv = (n: number) => { const b = new Uint8Array(12); new DataView(b.buffer).setBigUint64(4, BigInt(n)); return b; };
+    const sealed = async (text: string, pieces = 1) => {
+      const all = Buffer.from(text), size = Math.ceil(all.length / pieces), out: Buffer[] = [];
+      for (let i = 0; i < pieces; i++) {
+        const head = new Uint8Array([3, i < pieces - 1 ? 1 : 0]);
+        out.push(Buffer.concat([head, Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv(sent++), additionalData: head }, down!, all.subarray(i * size, (i + 1) * size)))]));
+      }
+      return out;
+    };
+    let chain = Promise.resolve();
+    ws.on('message', (d: Buffer, bin) => { chain = chain.then(async () => {
+      if (!bin) return ws.send('{"t":"desktop","online":true}');
+      if (d[0] === 1) {
+        if (!greet(connection)) return;
+        const ours = crypto.getRandomValues(new Uint8Array(16)), salt = new Uint8Array(Buffer.concat([d.subarray(1), ours]));
+        const key = async (info: string, use: KeyUsage) => crypto.subtle.importKey('raw', await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode(info) }, secret, 256), 'AES-GCM', false, [use]);
+        [up, down] = [await key('sheetlog/panel-to-desktop/1', 'decrypt'), await key('sheetlog/desktop-to-panel/1', 'encrypt')];
+        return ws.send(Buffer.concat([Buffer.from([2]), ours]));
+      }
+      const r = JSON.parse(Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv(got++), additionalData: d.subarray(0, 2) }, up!, d.subarray(2))).toString()) as { id: number; method: string; at?: number };
+      if (r.method === 'hello') return (await sealed(`{"id":${r.id},"ok":true}`)).forEach((f) => ws.send(f));
+      await act(sealed, ws, r, connection);
+    }); });
+  });
+  return `ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws`;
+}
+
+// Whoever runs the server can't read an answer, but could try to cut pieces out of it.
+test('nothing is accepted after a message was tampered with', async () => {
+  const url = await impostor(async (sealed, ws, r) => {
+    const [a, b, c] = await sealed(`{"id":${r.id},"ok":["${'x'.repeat(30)}","${'y'.repeat(30)}"]}`, 3) as [Buffer, Buffer, Buffer];
+    // The middle of the answer is replaced, and all of it arrives at once.
+    const junk = Buffer.concat([b.subarray(0, 2), Buffer.alloc(b.length - 2, 7)]);
+    const event = await sealed('{"event":"changed"}');
+    for (const f of [a, junk, c, ...event]) ws.send(f);
+  });
+  const p = new PanelLink(url, parseCode(CODE)!);
+  let events = 0;
+  p.onEvent = () => { events++; };
+  await until(p, 'ready');
+  const states: LinkState[] = [];
+  p.onState = (s) => states.push(s);
+  await assert.rejects(p.request('x', {}), /disconnected/);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(states[0], 'connecting');
+  assert.equal(events, 0, 'a message after the bad one was accepted');
+  p.close();
+});
+
+test('a greeting that gets lost is tried again', async () => {
+  const url = await impostor(async (sealed, ws, r) => (await sealed(`{"id":${r.id},"ok":"hi"}`)).forEach((f) => ws.send(f)), (connection) => connection > 1);
+  const p = new PanelLink(url, parseCode(CODE)!, 200);
+  await until(p, 'ready');
+  assert.equal(await p.request('x', {}), 'hi');
+  p.close();
+});

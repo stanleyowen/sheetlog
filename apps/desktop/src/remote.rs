@@ -120,7 +120,7 @@ pub fn connect_panel(app: AppHandle, s: State<App>, address: String) -> Reply<()
     {
         let h = s.history();
         h.set_setting("panel_address", &address).map_err(text)?;
-        h.set_setting("panel_code", &code.to_string()).map_err(text)?;
+        h.set_secret("panel_code", &code.to_string()).map_err(text)?;
     }
     start(&app, address, code);
     watch::changed(&app);
@@ -128,7 +128,7 @@ pub fn connect_panel(app: AppHandle, s: State<App>, address: String) -> Reply<()
 }
 
 pub fn disconnect(app: &AppHandle, s: &App) -> Reply<()> {
-    s.history().set_setting("panel_code", "").map_err(text)?;
+    s.history().set_secret("panel_code", "").map_err(text)?;
     *app.state::<Remote>().get() = None;
     Ok(())
 }

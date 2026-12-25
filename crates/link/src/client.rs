@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, value::RawValue, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::{protocol::WebSocketConfig, Message};
@@ -16,6 +16,9 @@ const MAX_REPLY: usize = 16 * 1024 * 1024;
 const MAX_BUSY: usize = 4;
 /// The server allows this many too, but it isn't trusted to.
 const MAX_PANELS: usize = 16;
+/// The server could hold a request back and deliver it much later. Both ends run on the same
+/// computer, so their clocks agree.
+const MAX_AGE: Duration = Duration::from_secs(60);
 /// The server checks in every 30 seconds.
 const SILENCE: Duration = Duration::from_secs(75);
 
@@ -130,6 +133,16 @@ struct Request {
     method: String,
     #[serde(default)]
     params: Value,
+    /// When it was sent, in milliseconds since 1970. Panels made for 0.2.0 and earlier don't say.
+    at: Option<f64>,
+}
+
+impl Request {
+    fn is_late(&self) -> bool {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64);
+        // Written so that anything that isn't a sensible number counts as late.
+        self.at.is_some_and(|at| !((now - at).abs() <= MAX_AGE.as_millis() as f64))
+    }
 }
 
 struct Panel {
@@ -195,7 +208,9 @@ async fn converse(url: &str, code: &Code, handler: &Handler, events: &broadcast:
                             p.proven = true;
                             let Ok(r) = serde_json::from_slice::<Request>(&message) else { continue };
                             // The panel's first message only checks that both have the same code.
-                            let quick = if r.method == "hello" {
+                            let quick = if r.is_late() {
+                                Some(Err("This request took too long to arrive. Try again.".to_string()))
+                            } else if r.method == "hello" {
                                 Some(Ok("true".to_string()))
                             } else if p.busy >= MAX_BUSY {
                                 Some(Err("Sheetlog is busy. Try again in a moment.".to_string()))
@@ -298,6 +313,18 @@ mod tests {
             let Some(Ok(Message::Binary(b))) = ws.next().await else { panic!("no answer") };
             let reply = sessions[id as usize].open(&b[4..], 1000).unwrap().unwrap();
             assert_eq!(serde_json::from_slice::<Value>(&reply).unwrap()["ok"], want, "panel {id}: {method}");
+        }
+
+        // A request that was held back must not be carried out. An old one opens file 9 here.
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as f64;
+        for (at, done) in [(now, true), (now - 90_000.0, false), (now + 90_000.0, false)] {
+            let request = json!({ "id": 2, "method": "open", "params": if done { 6 } else { 9 }, "at": at }).to_string();
+            for f in sessions[2].seal(request.as_bytes()) {
+                ws.send(Message::binary([2u32.to_be_bytes().as_slice(), &f].concat())).await.unwrap();
+            }
+            let Some(Ok(Message::Binary(b))) = ws.next().await else { panic!("no answer") };
+            let reply: Value = serde_json::from_slice(&sessions[2].open(&b[4..], 1000).unwrap().unwrap()).unwrap();
+            assert_eq!(reply["ok"], if done { json!([6]) } else { Value::Null }, "{reply}");
         }
     }
 

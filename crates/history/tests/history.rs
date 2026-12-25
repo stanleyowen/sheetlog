@@ -653,3 +653,15 @@ fn a_mark_that_came_late_still_counts() {
     let f = w.only();
     assert_eq!(mark::get(&w.h.restore_copy(f.id, f.latest_id.unwrap()).unwrap()).as_deref(), Some(mark::WEB));
 }
+
+#[test]
+fn a_replaced_secret_is_gone_from_the_disk() {
+    let w = World::new();
+    let found = |secret: &str| {
+        ["history.db", "history.db-wal"].iter().any(|f| fs::read(w.data.join(f)).is_ok_and(|d| d.windows(secret.len()).any(|x| x == secret.as_bytes())))
+    };
+    w.h.set_secret("panel_code", "0123-4567-89ab").unwrap();
+    assert!(found("0123-4567-89ab"));
+    w.h.set_secret("panel_code", "").unwrap();
+    assert!(!found("0123-4567-89ab"));
+}

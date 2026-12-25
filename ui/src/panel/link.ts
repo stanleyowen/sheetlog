@@ -60,16 +60,21 @@ export class PanelLink {
   private nextId = 1;
   private delay = 1000;
   private retry: ReturnType<typeof setTimeout> | undefined;
+  private readonly patience: number;
+  private stuck: ReturnType<typeof setTimeout> | undefined;
   private closed = false;
   state: LinkState = 'connecting';
 
-  constructor(url: string, code: Uint8Array<ArrayBuffer>) {
+  /** `patience` is how long a greeting may go unanswered before starting over. */
+  constructor(url: string, code: Uint8Array<ArrayBuffer>, patience = 15_000) {
     this.url = url;
+    this.patience = patience;
     this.code = code;
     void this.open();
   }
 
   private set(s: LinkState): void {
+    if (s !== 'connecting') clearTimeout(this.stuck);
     if (this.state === s) return;
     this.state = s;
     if (s !== 'ready') this.drop('Sheetlog was disconnected. Try again in a moment.');
@@ -94,14 +99,23 @@ export class PanelLink {
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', role: 'panel', room }));
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
-      this.incoming = this.incoming.then(() => (this.socket === ws ? this.receive(e.data) : undefined)).catch(() => ws.close());
+      this.incoming = this.incoming.then(() => (this.socket === ws ? this.receive(e.data, ws) : undefined)).catch(() => this.end(ws));
     };
-    ws.onclose = () => {
-      if (this.socket !== ws || this.closed || this.state === 'refused') return;
-      this.set('connecting');
-      this.retry = setTimeout(() => void this.open(), this.delay * (1 + Math.random() / 2));
-      this.delay = Math.min(this.delay * 2, 30_000);
-    };
+    ws.onclose = () => this.end(ws);
+  }
+
+  /** Ends a connection at once and starts another. After a message that was tampered with, nothing
+   * more may be accepted, and closing alone still lets through what has already arrived. */
+  private end(ws: WebSocket): void {
+    if (this.socket !== ws) return;
+    this.socket = null;
+    clearTimeout(this.stuck);
+    this.drop('Sheetlog was disconnected. Try again in a moment.');
+    ws.close();
+    if (this.closed || this.state === 'refused') return;
+    this.set('connecting');
+    this.retry = setTimeout(() => void this.open(), this.delay * (1 + Math.random() / 2));
+    this.delay = Math.min(this.delay * 2, 30_000);
   }
 
   private hello(): void {
@@ -110,10 +124,15 @@ export class PanelLink {
     this.drop('Sheetlog was disconnected. Try again in a moment.');
     crypto.getRandomValues(this.ours);
     this.greeted++;
-    this.socket?.send(new Uint8Array([HELLO, ...this.ours]));
+    const ws = this.socket;
+    if (!ws) return;
+    ws.send(new Uint8Array([HELLO, ...this.ours]));
+    // The greeting or its answer may get lost, for example when the computer wakes up.
+    clearTimeout(this.stuck);
+    this.stuck = setTimeout(() => this.end(ws), this.patience);
   }
 
-  private async receive(data: string | ArrayBuffer): Promise<void> {
+  private async receive(data: string | ArrayBuffer, ws: WebSocket): Promise<void> {
     if (typeof data === 'string') {
       const m = JSON.parse(data) as { t?: string; online?: boolean };
       if (m.t !== 'desktop') return;
@@ -132,15 +151,19 @@ export class PanelLink {
       salt.set(this.ours); salt.set(f.subarray(1), 16);
       const key = async (info: string, use: KeyUsage) =>
         new Direction(await crypto.subtle.importKey('raw', await derive(this.secret!, salt, info), 'AES-GCM', false, [use]));
-      this.keys = { send: await key('sheetlog/panel-to-desktop/1', 'encrypt'), receive: await key('sheetlog/desktop-to-panel/1', 'decrypt') };
+      const keys = { send: await key('sheetlog/panel-to-desktop/1', 'encrypt'), receive: await key('sheetlog/desktop-to-panel/1', 'decrypt') };
+      if (this.socket !== ws) return;
+      this.keys = keys;
       // Proves the code right away instead of on the first real request.
       this.request('hello', {}).then(() => this.set('ready'), () => {});
     } else if (f[0] === SEALED && this.keys) {
       const { receive } = this.keys;
       const piece = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: receive.nonce(), additionalData: f.slice(0, 2) }, receive.key, f.slice(2));
+      if (this.socket !== ws) return;
       this.partial.push(new Uint8Array(piece));
       if (f[1] !== 0) return;
       const text = await new Blob(this.partial as BlobPart[]).text();
+      if (this.socket !== ws) return;
       this.partial = [];
       const m = JSON.parse(text) as { id?: number; ok?: unknown; error?: string; event?: string };
       if (m.event) return this.onEvent(m.event);
@@ -159,7 +182,7 @@ export class PanelLink {
     const { keys, socket } = this;
     if (!keys || !socket) return Promise.reject(new Error('Sheetlog isn’t connected.'));
     const id = this.nextId++;
-    const message = utf8(JSON.stringify({ id, method, params }));
+    const message = utf8(JSON.stringify({ id, method, params, at: Date.now() }));
     this.outgoing = this.outgoing.then(async () => {
       for (let at = 0; at === 0 || at < message.length; at += PIECE) {
         const head = new Uint8Array([SEALED, at + PIECE < message.length ? 1 : 0]);
@@ -178,6 +201,7 @@ export class PanelLink {
   close(): void {
     this.closed = true;
     clearTimeout(this.retry);
+    clearTimeout(this.stuck);
     this.drop('Sheetlog was disconnected.');
     this.socket?.close();
   }

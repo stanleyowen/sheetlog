@@ -3,8 +3,9 @@
 //! - room = HKDF(code, "sheetlog/room/1"): tells the server which two ends belong together.
 //! - Every connection starts with 16 random bytes from each side. The two message keys come from
 //!   HKDF(code, salt = both), so nothing recorded from one connection works in another.
-//! - Each message uses AES-256-GCM with its position as the nonce, so messages can't be
-//!   repeated, dropped or reordered without being noticed.
+//! - Each message uses AES-256-GCM with its position as the nonce, so one that was changed,
+//!   repeated, left out or moved is noticed at the next message, and ends the connection. If
+//!   nothing arrives after it, a missing last message is only noticed by waiting too long.
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
