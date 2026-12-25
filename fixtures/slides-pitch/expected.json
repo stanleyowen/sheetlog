@@ -1,0 +1,597 @@
+{
+  "diff": {
+    "counts": {
+      "added": 1,
+      "edited": 2,
+      "hidden": 1,
+      "moved": 1,
+      "notes": 1,
+      "pictures": 1,
+      "removed": 1,
+      "shown": 0
+    },
+    "slides": [
+      {
+        "id": 256,
+        "new": 1,
+        "notes": [],
+        "old": 1,
+        "rows": [],
+        "t": "same",
+        "title": "Harvest Coffee"
+      },
+      {
+        "id": 261,
+        "moved": true,
+        "new": 2,
+        "notes": [],
+        "old": 6,
+        "rows": [],
+        "t": "same",
+        "title": "Team"
+      },
+      {
+        "id": 257,
+        "new": 3,
+        "notes": [],
+        "old": 2,
+        "rows": [],
+        "t": "same",
+        "title": "The problem"
+      },
+      {
+        "id": 258,
+        "new": 4,
+        "notes": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Mention the "
+              ],
+              [
+                -1,
+                "old"
+              ],
+              [
+                1,
+                "new"
+              ],
+              [
+                0,
+                " report."
+              ]
+            ],
+            "t": "changed"
+          }
+        ],
+        "old": 3,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Market"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Worth $"
+              ],
+              [
+                -1,
+                "3.9"
+              ],
+              [
+                1,
+                "4.2"
+              ],
+              [
+                0,
+                " billion in "
+              ],
+              [
+                -1,
+                "2026"
+              ],
+              [
+                1,
+                "2027"
+              ]
+            ],
+            "t": "changed"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Growing 6% a year"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "changed",
+        "title": "Market"
+      },
+      {
+        "id": 259,
+        "new": 5,
+        "notes": [],
+        "old": 4,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Product"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "One app for farmers and buyers"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "picture",
+            "parts": [
+              [
+                0,
+                "Screenshot of the app"
+              ]
+            ],
+            "t": "changed"
+          }
+        ],
+        "t": "changed",
+        "title": "Product"
+      },
+      {
+        "hidden": true,
+        "id": 260,
+        "new": 6,
+        "notes": [],
+        "old": 5,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Plan"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Three phases"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Phase\tWhen"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Pilot\t"
+              ],
+              [
+                -1,
+                "January"
+              ],
+              [
+                1,
+                "March"
+              ]
+            ],
+            "t": "changed"
+          }
+        ],
+        "t": "changed",
+        "title": "Plan"
+      },
+      {
+        "id": 262,
+        "new": null,
+        "notes": [],
+        "old": 7,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Old numbers"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Not used any more"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "removed",
+        "title": "Old numbers"
+      },
+      {
+        "id": 262,
+        "new": 7,
+        "notes": [],
+        "old": null,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The ask"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "$500,000 for 10%"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "added",
+        "title": "The ask"
+      }
+    ],
+    "truncated": false
+  },
+  "preview": {
+    "counts": {
+      "added": 0,
+      "edited": 0,
+      "hidden": 0,
+      "moved": 0,
+      "notes": 0,
+      "pictures": 0,
+      "removed": 0,
+      "shown": 0
+    },
+    "slides": [
+      {
+        "id": 256,
+        "new": 1,
+        "notes": [],
+        "old": 1,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Harvest Coffee"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "A pitch for investors"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "Harvest Coffee"
+      },
+      {
+        "id": 261,
+        "new": 2,
+        "notes": [],
+        "old": 2,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Team"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Dewi and Budi"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "Team"
+      },
+      {
+        "id": 257,
+        "new": 3,
+        "notes": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Pause here for a moment."
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "old": 3,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The problem"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Farmers earn 8% of the price"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Buyers can’t trace beans"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "The problem"
+      },
+      {
+        "id": 258,
+        "new": 4,
+        "notes": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Mention the new report."
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "old": 4,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Market"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Worth $4.2 billion in 2027"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Growing 6% a year"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "Market"
+      },
+      {
+        "id": 259,
+        "new": 5,
+        "notes": [],
+        "old": 5,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Product"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "One app for farmers and buyers"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "picture",
+            "parts": [
+              [
+                0,
+                "Screenshot of the app"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "Product"
+      },
+      {
+        "hidden": true,
+        "id": 260,
+        "new": 6,
+        "notes": [],
+        "old": 6,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Plan"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Three phases"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Phase\tWhen"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Pilot\tMarch"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "Plan"
+      },
+      {
+        "id": 262,
+        "new": 7,
+        "notes": [],
+        "old": 7,
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The ask"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "$500,000 for 10%"
+              ]
+            ],
+            "t": "same"
+          }
+        ],
+        "t": "same",
+        "title": "The ask"
+      }
+    ],
+    "truncated": false
+  }
+}

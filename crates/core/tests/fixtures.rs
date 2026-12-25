@@ -11,9 +11,66 @@ fn root() -> PathBuf {
 }
 
 fn cases() -> Vec<PathBuf> {
+    all_cases().into_iter().filter(|p| p.join("a.xlsx").exists()).collect()
+}
+
+fn all_cases() -> Vec<PathBuf> {
     let mut v: Vec<_> = fs::read_dir(root()).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir()).collect();
     v.sort();
     v
+}
+
+/// One side of a case, whatever kind of file it is.
+fn side(dir: &std::path::Path, stem: &str) -> (Vec<u8>, Kind) {
+    let file = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).find(|p| p.file_stem().is_some_and(|s| s == stem)).unwrap();
+    (fs::read(&file).unwrap(), Kind::of(file.to_str().unwrap()).unwrap())
+}
+
+/// Set UPDATE_FIXTURES=1 to accept new results, then read them before committing.
+#[test]
+fn word_and_powerpoint_match_reference() {
+    let mut seen = 0;
+    for dir in all_cases().into_iter().filter(|d| !d.join("a.xlsx").exists()) {
+        let load = |s: &str| {
+            let (buf, kind) = side(&dir, s);
+            read(&buf, kind).unwrap()
+        };
+        let (a, b) = (load("a"), load("b"));
+        let show = |old| serde_json::to_value(compare_documents(old, &b, &|| false).unwrap_or_else(|_| panic!("cancelled"))).unwrap();
+        let got = serde_json::json!({ "diff": show(Some(&a)), "preview": show(None) });
+        let file = dir.join("expected.json");
+        if std::env::var_os("UPDATE_FIXTURES").is_some() {
+            fs::write(&file, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap();
+        }
+        let want: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert!(got == want, "{} gives a different result", dir.display());
+        // Comparing a file with itself finds nothing.
+        let same = serde_json::to_value(compare_documents(Some(&b), &b, &|| false).unwrap_or_else(|_| panic!("cancelled"))).unwrap();
+        assert!(same["counts"].as_object().unwrap().values().all(|n| n == 0), "{}: {}", dir.display(), same["counts"]);
+        seen += 1;
+    }
+    assert!(seen >= 3);
+}
+
+/// The combined entry point must give the interface exactly what it got before.
+#[test]
+fn excel_results_are_unchanged() {
+    for dir in cases() {
+        let (a, b) = (side(&dir, "a").0, side(&dir, "b").0);
+        let load = |buf: &[u8]| read(buf, Kind::Excel).unwrap();
+        let got = compare_documents(Some(&load(&a)), &load(&b), &|| false).unwrap_or_else(|_| panic!("cancelled"));
+        let want = diff_workbooks(&read_workbook(&a).unwrap(), &read_workbook(&b).unwrap());
+        assert_eq!(serde_json::to_string(&got).unwrap(), serde_json::to_string(&want).unwrap());
+    }
+}
+
+#[test]
+fn different_kinds_are_not_compared() {
+    let load = |c: &str| {
+        let (buf, kind) = side(&root().join(c), "a");
+        read(&buf, kind).unwrap()
+    };
+    assert!(compare_documents(Some(&load("sorted")), &load("word-contract"), &|| false).is_err());
 }
 
 #[test]
@@ -79,11 +136,11 @@ fn damaged_files_never_panic() {
         seed ^= seed << 17;
         (seed % n as u64) as usize
     };
-    let bits: [&[u8]; 9] = [b"<", b">", b"&", b"\"", b"9999999999", b"$A$1:XFD1048576", b"-", b"<c r=\"XFD1048576\"><v>1</v></c>", b"'"];
-    let (mut read, mut total) = (0, 0);
-    for dir in cases() {
-        let good = fs::read(dir.join("a.xlsx")).unwrap();
-        let wb = read_workbook(&good).unwrap();
+    let bits: [&[u8]; 14] = [b"<w:p>", b"</w:p>", b"<w:tbl><w:tr><w:tc>", b"<mc:Fallback>", b"\t", b"<", b">", b"&", b"\"", b"9999999999", b"$A$1:XFD1048576", b"-", b"<c r=\"XFD1048576\"><v>1</v></c>", b"'"];
+    let (mut readable, mut total) = (0, 0);
+    for dir in all_cases() {
+        let (good, kind) = side(&dir, "a");
+        let wb = read(&good, kind).unwrap();
         for _ in 0..200 {
             let buf = repack(&good, |part| {
                 if rnd(3) > 0 {
@@ -96,15 +153,16 @@ fn damaged_files_never_panic() {
                     _ => drop(part.drain(i..(i + 1 + rnd(12)).min(part.len()))),
                 }
             });
-            let _ = read_meta(&buf, Kind::Excel);
+            let _ = read_meta(&buf, kind);
             total += 1;
-            if let Ok(w) = read_workbook(&buf) {
-                read += 1;
-                diff_workbooks(&wb, &w);
-                diff_workbooks(&w, &wb);
+            if let Ok(w) = read(&buf, kind) {
+                readable += 1;
+                let _ = compare_documents(Some(&wb), &w, &|| false);
+                let _ = compare_documents(Some(&w), &wb, &|| false);
+                let _ = compare_documents(None, &w, &|| false);
             }
         }
     }
     // Otherwise the damage never got as far as the code this is meant to test.
-    assert!(read > total / 5, "only {read} of {total} files were readable");
+    assert!(readable > total / 5, "only {readable} of {total} files were readable");
 }

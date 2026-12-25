@@ -1,0 +1,643 @@
+{
+  "diff": {
+    "blocks": [
+      {
+        "place": "body",
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Service agreement"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "1. Payment"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The client pays Rp1,250,000 within "
+              ],
+              [
+                -1,
+                "30"
+              ],
+              [
+                1,
+                "14"
+              ],
+              [
+                0,
+                " days of the invoice."
+              ]
+            ],
+            "t": "changed"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Late payments are charged interest of 2% a month."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                1,
+                "Payments are made by bank transfer only."
+              ]
+            ],
+            "t": "added"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "甲方應於收到發票後"
+              ],
+              [
+                -1,
+                "三"
+              ],
+              [
+                0,
+                "十"
+              ],
+              [
+                1,
+                "四"
+              ],
+              [
+                0,
+                "日內付款。"
+              ]
+            ],
+            "t": "changed"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "2. Term"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "This agreement starts on 1 January 2027 and lasts one year."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                -1,
+                "It renews automatically unless either side cancels."
+              ]
+            ],
+            "t": "removed"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 1 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 2 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "n": 4,
+            "t": "gap"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "3. Fees"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Item\tHours\tPrice"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Design\t10\t"
+              ],
+              [
+                -1,
+                "5000"
+              ],
+              [
+                1,
+                "6500"
+              ]
+            ],
+            "t": "changed"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Build\t40\t20000"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                1,
+                "Support\t5\t2500"
+              ]
+            ],
+            "t": "added"
+          },
+          {
+            "look": "text",
+            "moved": true,
+            "parts": [
+              [
+                0,
+                "Both sides keep what they learn about each other confidential."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "list": true,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Item one of the list"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "picture",
+            "parts": [
+              [
+                0,
+                "Company stamp"
+              ]
+            ],
+            "t": "changed"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Signed in Jakarta"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The deposit is "
+              ],
+              [
+                -1,
+                "10"
+              ],
+              [
+                1,
+                "20"
+              ],
+              [
+                0,
+                "%"
+              ]
+            ],
+            "t": "changed"
+          }
+        ]
+      },
+      {
+        "place": "header",
+        "rows": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Draft "
+              ],
+              [
+                -1,
+                "1"
+              ],
+              [
+                1,
+                "2"
+              ]
+            ],
+            "t": "changed"
+          }
+        ]
+      },
+      {
+        "place": "comments",
+        "rows": [
+          {
+            "by": "Budi",
+            "look": "text",
+            "parts": [
+              [
+                1,
+                "Should this be Bandung?"
+              ]
+            ],
+            "t": "added"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "added": 1,
+      "comments": 1,
+      "edited": 4,
+      "moved": 1,
+      "pictures": 1,
+      "removed": 1,
+      "rows": 2
+    },
+    "truncated": false,
+    "warnings": [
+      {
+        "n": 2,
+        "type": "tracked"
+      },
+      {
+        "n": 1,
+        "type": "comments"
+      }
+    ]
+  },
+  "preview": {
+    "blocks": [
+      {
+        "place": "body",
+        "rows": [
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Service agreement"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "1. Payment"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The client pays Rp1,250,000 within 14 days of the invoice."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Late payments are charged interest of 2% a month."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Payments are made by bank transfer only."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "甲方應於收到發票後十四日內付款。"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "2. Term"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "This agreement starts on 1 January 2027 and lasts one year."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 1 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 2 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 3 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 4 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 5 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Standard clause 6 stays exactly as it was agreed before."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "level": 1,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "3. Fees"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Item\tHours\tPrice"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Design\t10\t6500"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Build\t40\t20000"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "row",
+            "parts": [
+              [
+                0,
+                "Support\t5\t2500"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Both sides keep what they learn about each other confidential."
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "list": true,
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Item one of the list"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "picture",
+            "parts": [
+              [
+                0,
+                "Company stamp"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Signed in Jakarta"
+              ]
+            ],
+            "t": "same"
+          },
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "The deposit is 20%"
+              ]
+            ],
+            "t": "same"
+          }
+        ]
+      },
+      {
+        "place": "header",
+        "rows": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Draft 2"
+              ]
+            ],
+            "t": "same"
+          }
+        ]
+      },
+      {
+        "place": "comments",
+        "rows": [
+          {
+            "by": "Budi",
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Should this be Bandung?"
+              ]
+            ],
+            "t": "same"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "added": 0,
+      "comments": 0,
+      "edited": 0,
+      "moved": 0,
+      "pictures": 0,
+      "removed": 0,
+      "rows": 0
+    },
+    "truncated": false,
+    "warnings": [
+      {
+        "n": 2,
+        "type": "tracked"
+      },
+      {
+        "n": 1,
+        "type": "comments"
+      }
+    ]
+  }
+}

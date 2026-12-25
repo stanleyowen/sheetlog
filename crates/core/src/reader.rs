@@ -1,48 +1,21 @@
 //! A small read-only .xlsx/.xlsm reader: values, formulas and date formats.
 //! Never runs macros or formulas and never follows external links.
-use crate::kind::Kind;
+use crate::package::{attr, invalid, resolve, Ev, Package, ReadError, Result};
 use crate::refs::{col_to_num, shift_formula};
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
+use quick_xml::XmlVersion;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Cursor, Read};
 use std::rc::Rc;
 
-/// Limits are on what is actually unpacked, not on what the file claims.
-const MAX_UNPACKED: u64 = 1 << 30;
+/// Large workbooks are common, so this is higher than for other files.
+pub(crate) const MAX_UNPACKED: u64 = 1 << 30;
 const MAX_CELLS: usize = 8_000_000;
 /// A shared formula is written once but copied into every cell that uses it.
 const MAX_COPIED: u64 = 256 << 20;
-const MAX_PARTS: usize = 100_000;
 const MAX_SHEETS: usize = 1000;
 /// Excel allows 31 characters.
 const MAX_SHEET_NAME: usize = 255;
 const MAX_ROW: u32 = 1_048_576;
 const MAX_COL: u32 = 16_384;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReadError {
-    /// Not an Office file, or not completely written yet.
-    Invalid(String),
-    Encrypted,
-    TooLarge,
-}
-
-impl std::fmt::Display for ReadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Invalid(why) => write!(f, "This file can’t be read ({why})"),
-            Self::Encrypted => write!(f, "This version is password-protected, so its contents can’t be shown. You can still restore it."),
-            Self::TooLarge => write!(f, "This file is too large to compare. You can still restore it."),
-        }
-    }
-}
-impl std::error::Error for ReadError {}
-
-type Result<T> = std::result::Result<T, ReadError>;
-fn invalid(e: impl std::fmt::Display) -> ReadError {
-    ReadError::Invalid(e.to_string())
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Value {
@@ -81,180 +54,6 @@ pub(crate) struct Sheet {
 
 pub struct Workbook {
     pub(crate) sheets: Vec<Sheet>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Meta {
-    /// The name Office stored in the file. It can be missing or wrong.
-    pub author: Option<String>,
-    pub encrypted: bool,
-}
-
-/// Password-protected files are stored in an OLE container instead of a zip.
-pub fn is_encrypted(buf: &[u8]) -> bool {
-    buf.starts_with(&[0xd0, 0xcf, 0x11, 0xe0])
-}
-
-type Zip<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
-
-struct Package<'a> {
-    zip: Zip<'a>,
-    left: u64,
-}
-
-struct Limited<'l, R> {
-    inner: R,
-    left: &'l mut u64,
-    hit: &'l mut bool,
-}
-
-impl<R: Read> Read for Limited<'_, R> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let n = self.inner.read(buf)?;
-        if n as u64 > *self.left {
-            *self.hit = true;
-            return Err(std::io::Error::other("too large"));
-        }
-        *self.left -= n as u64;
-        Ok(n)
-    }
-}
-
-enum Ev<'e> {
-    Open(&'e str, &'e BytesStart<'e>),
-    Text(&'e str),
-    Close(&'e str),
-}
-
-fn local(name: &str) -> &str {
-    name.rsplit(':').next().unwrap_or(name)
-}
-
-fn attr(tag: &BytesStart, name: &str) -> Option<String> {
-    tag.attributes().flatten().find_map(|a| {
-        let key: &str = a.key.as_ref();
-        (key == name).then(|| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned()))?
-    })
-}
-
-/// Streams XML as open/text/close events, without namespace prefixes.
-fn walk(src: impl BufRead, mut f: impl FnMut(Ev) -> Result<()>) -> Result<()> {
-    let mut xml = Reader::from_reader(src);
-    let mut buf = Vec::new();
-    loop {
-        buf.clear();
-        match xml.read_event_into(&mut buf).map_err(invalid)? {
-            Event::Start(t) => f(Ev::Open(local(t.name().as_ref()), &t))?,
-            Event::Empty(t) => {
-                f(Ev::Open(local(t.name().as_ref()), &t))?;
-                f(Ev::Close(local(t.name().as_ref())))?;
-            }
-            Event::End(t) => f(Ev::Close(local(t.name().as_ref())))?,
-            Event::Text(t) => f(Ev::Text(&t.xml10_content()))?,
-            Event::CData(t) => f(Ev::Text(&t.xml10_content()))?,
-            Event::GeneralRef(r) => {
-                if let Some(c) = r.resolve_char_ref().map_err(invalid)? {
-                    f(Ev::Text(c.encode_utf8(&mut [0; 4])))?;
-                } else {
-                    // Only XML's own five entities: custom ones are never expanded.
-                    let s = match &*r.xml10_content() {
-                        "amp" => "&",
-                        "lt" => "<",
-                        "gt" => ">",
-                        "quot" => "\"",
-                        "apos" => "'",
-                        _ => "",
-                    };
-                    f(Ev::Text(s))?;
-                }
-            }
-            Event::Eof => return Ok(()),
-            _ => {}
-        }
-    }
-}
-
-impl<'a> Package<'a> {
-    fn open(buf: &'a [u8]) -> Result<Self> {
-        if is_encrypted(buf) {
-            return Err(ReadError::Encrypted);
-        }
-        // Every listed part takes memory, even an empty one. Real files have a few thousand at most.
-        // Counting where the records start can't be fooled by what the file says about itself.
-        if memchr::memmem::find_iter(buf, b"PK\x01\x02").take(MAX_PARTS + 1).count() > MAX_PARTS {
-            return Err(ReadError::TooLarge);
-        }
-        let zip = zip::ZipArchive::new(Cursor::new(buf)).map_err(invalid)?;
-        Ok(Self { zip, left: MAX_UNPACKED })
-    }
-
-    /// Returns false if the part doesn't exist.
-    fn walk(&mut self, name: &str, f: impl FnMut(Ev) -> Result<()>) -> Result<bool> {
-        let Some(i) = self.zip.index_for_name(name) else { return Ok(false) };
-        let inner = self.zip.by_index(i).map_err(invalid)?;
-        let mut hit = false;
-        let r = walk(BufReader::with_capacity(1 << 16, Limited { inner, left: &mut self.left, hit: &mut hit }), f);
-        if hit {
-            return Err(ReadError::TooLarge);
-        }
-        r.map(|()| true)
-    }
-
-    fn rels(&mut self, name: &str) -> Result<HashMap<String, (String, String)>> {
-        let mut out = HashMap::new();
-        self.walk(name, |e| {
-            if let Ev::Open("Relationship", t) = e {
-                if let (Some(id), Some(kind), Some(target)) = (attr(t, "Id"), attr(t, "Type"), attr(t, "Target")) {
-                    out.insert(id, (kind, target));
-                }
-            }
-            Ok(())
-        })?;
-        Ok(out)
-    }
-}
-
-fn resolve(dir: &str, target: &str) -> String {
-    if let Some(abs) = target.strip_prefix('/') {
-        return abs.to_string();
-    }
-    let mut bits: Vec<&str> = dir.split('/').filter(|s| !s.is_empty()).collect();
-    for b in target.split('/') {
-        match b {
-            ".." => {
-                bits.pop();
-            }
-            "." => {}
-            _ => bits.push(b),
-        }
-    }
-    bits.join("/")
-}
-
-/// Cheap check that a file was completely written, plus who saved it.
-pub fn read_meta(buf: &[u8], kind: Kind) -> Result<Meta> {
-    if is_encrypted(buf) {
-        return Ok(Meta { author: None, encrypted: true });
-    }
-    let mut p = Package::open(buf)?;
-    if !p.zip.file_names().flatten().any(|n| kind.is_main_part(&n)) {
-        return Err(invalid(format!("it isn’t a complete {} file", kind.app())));
-    }
-    let (mut author, mut inside) = (String::new(), false);
-    // This runs on every save, so only a small part is ever unpacked.
-    p.left = 64 << 10;
-    // A damaged author field shouldn't stop a version from being kept.
-    let _ = p.walk("docProps/core.xml", |e| {
-        match e {
-            Ev::Open(n, _) => inside = n == "lastModifiedBy",
-            Ev::Text(s) if inside && author.len() < 1000 => author.push_str(s),
-            Ev::Close(_) => inside = false,
-            _ => {}
-        }
-        Ok(())
-    });
-    let author: String = author.trim().chars().take(200).collect();
-    Ok(Meta { author: (!author.is_empty()).then_some(author), encrypted: false })
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -591,15 +390,13 @@ fn read_sheet(p: &mut Package, path: &str, strings: &[Rc<str>], styles: &Styles,
 }
 
 pub fn read_workbook(buf: &[u8]) -> Result<Workbook> {
-    let mut p = Package::open(buf)?;
-    let book = p
-        .rels("_rels/.rels")?
-        .into_values()
-        .find(|(kind, _)| kind.ends_with("/officeDocument"))
-        .map_or_else(|| "xl/workbook.xml".into(), |(_, target)| resolve("", &target));
-    let (dir, file) = book.rsplit_once('/').unwrap_or(("", &book));
-    let rels_path = if dir.is_empty() { format!("_rels/{file}.rels") } else { format!("{dir}/_rels/{file}.rels") };
-    let rels = p.rels(&rels_path)?;
+    read_from(&mut Package::open(buf, MAX_UNPACKED)?)
+}
+
+pub(crate) fn read_from(p: &mut Package) -> Result<Workbook> {
+    let book = p.main_part("xl/workbook.xml")?;
+    let dir = book.rsplit_once('/').map_or("", |x| x.0);
+    let rels = p.rels_of(&book)?;
 
     let (mut list, mut d1904) = (Vec::new(), false);
     let found = p.walk(&book, |e| {
@@ -622,21 +419,21 @@ pub fn read_workbook(buf: &[u8]) -> Result<Workbook> {
     if list.len() > MAX_SHEETS {
         return Err(ReadError::TooLarge);
     }
-    let part = |suffix: &str| rels.values().find(|(kind, _)| kind.ends_with(suffix)).map(|(_, t)| resolve(dir, t));
+    let part = |suffix: &str| rels.values().find(|t| t.kind.ends_with(suffix)).map(|t| resolve(dir, &t.target));
     let strings = match part("/sharedStrings") {
-        Some(path) => read_strings(&mut p, &path)?,
+        Some(path) => read_strings(p, &path)?,
         None => Vec::new(),
     };
     let formats = match part("/styles") {
-        Some(path) => read_styles(&mut p, &path)?,
+        Some(path) => read_styles(p, &path)?,
         None => Vec::new(),
     };
     let styles = Styles { formats, d1904 };
     let (mut sheets, mut used) = (Vec::new(), Tally::default());
     for (name, id) in list {
         // Chart sheets have no cells.
-        let Some((_, target)) = rels.get(&id).filter(|(kind, _)| kind.ends_with("/worksheet")) else { continue };
-        let rows = read_sheet(&mut p, &resolve(dir, target), &strings, &styles, &mut used)?;
+        let Some(rel) = rels.get(&id).filter(|r| r.kind.ends_with("/worksheet")) else { continue };
+        let rows = read_sheet(p, &resolve(dir, &rel.target), &strings, &styles, &mut used)?;
         sheets.push(Sheet { name, rows });
     }
     Ok(Workbook { sheets })

@@ -391,7 +391,7 @@ fn align_rows(a: &[Keys], b: &[Keys], stop: &dyn Fn() -> bool) -> Result<Vec<Opt
 }
 
 /// Old rows that kept their relative order (longest increasing subsequence).
-fn in_order(to: &[Option<usize>]) -> Vec<bool> {
+pub(crate) fn in_order(to: &[Option<usize>]) -> Vec<bool> {
     let mut tails: Vec<(usize, usize)> = Vec::new(); // (new index, old index)
     let mut prev = vec![None; to.len()];
     for (i, j) in to.iter().enumerate().filter_map(|(i, j)| j.map(|j| (i, j))) {
