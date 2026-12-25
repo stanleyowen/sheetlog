@@ -26,7 +26,8 @@ pub struct Objects {
 
 /// Writes a new file and makes sure it has reached the disk. It is private to this account
 /// unless `like` gives other permissions, which are set on the open file, never through a path.
-pub fn write_synced(path: &Path, data: &[u8], like: Option<&fs::Permissions>) -> std::io::Result<fs::File> {
+/// `mark` runs before that, as a read-only file can't be marked any more.
+pub fn write_synced(path: &Path, data: &[u8], like: Option<&fs::Permissions>, mark: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<fs::File> {
     let result = (|| {
         let mut o = fs::OpenOptions::new();
         o.write(true).create_new(true);
@@ -37,6 +38,7 @@ pub fn write_synced(path: &Path, data: &[u8], like: Option<&fs::Permissions>) ->
         }
         let mut f = o.open(path)?;
         f.write_all(data)?;
+        mark()?;
         if let Some(p) = like {
             f.set_permissions(p.clone())?;
         }
@@ -68,7 +70,7 @@ impl Objects {
         fs::create_dir_all(self.dir.join(&hash[..2]))?;
         let tmp = self.dir.join("tmp").join(hash);
         let _ = fs::remove_file(&tmp);
-        write_synced(&tmp, data, None)?;
+        write_synced(&tmp, data, None, || Ok(()))?;
         fs::rename(&tmp, &to)?;
         Ok(())
     }

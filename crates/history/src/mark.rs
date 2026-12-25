@@ -72,19 +72,47 @@ pub(crate) fn read(p: &Path) -> Vec<u8> {
     os::read(p)
 }
 
+/// Gives a file this mark. Only fails if the file could have been marked but wasn't.
+pub(crate) fn write(p: &Path, mark: &[u8]) -> std::io::Result<()> {
+    if mark.is_empty() {
+        return Ok(());
+    }
+    match os::write(p, mark) {
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(e),
+        // Some drives, such as most USB drives, can't hold marks. Nothing on them has one.
+        _ => Ok(()),
+    }
+}
+
 impl History {
-    /// Marks a copy of a version the way its file was marked when it was saved.
-    pub fn mark_copy(&self, version: &Version, copy: &Path) {
-        let mark = version.mark.clone().unwrap_or_else(|| {
-            // Kept by Sheetlog 0.1.0, which didn't record it. The file itself may still tell.
-            match self.file(version.file_id).map(|f| PathBuf::from(f.path)) {
-                Ok(path) if path.is_file() => os::read(&path),
-                _ => os::UNKNOWN.to_vec(),
-            }
-        });
-        if !mark.is_empty() {
-            // Fails on drives that can't hold marks, such as most USB drives. Nothing there has one.
-            let _ = os::write(copy, &mark);
+    /// The mark a copy of this version should get.
+    pub(crate) fn mark_of(&self, version: &Version) -> Vec<u8> {
+        if let Some(mark) = version.mark.as_ref().filter(|m| !m.is_empty()) {
+            return mark.clone();
         }
+        let path = self.file(version.file_id).map(|f| PathBuf::from(f.path)).ok().filter(|p| p.is_file());
+        let now = path.as_deref().map(read).unwrap_or_default();
+        // The file itself may tell, if it still is what this version was. Browsers sometimes mark
+        // a file just after Sheetlog has kept it.
+        let same = || {
+            let data = crate::scan::open_plain(path.as_deref()?).ok().and_then(|(mut f, _)| {
+                let mut hash = blake3::Hasher::new();
+                std::io::copy(&mut f, &mut hash).ok()?;
+                Some(hash.finalize())
+            });
+            Some(data?.to_hex().as_str() == version.hash)
+        };
+        match (&version.mark, now.is_empty()) {
+            (Some(_), true) => Vec::new(),
+            (Some(_), false) => if same() == Some(true) { now } else { Vec::new() },
+            // Kept by Sheetlog 0.1.0, which didn't record marks.
+            (None, false) => now,
+            (None, true) => if same() == Some(true) { Vec::new() } else { os::UNKNOWN.to_vec() },
+        }
+    }
+
+    /// Marks a copy of a version the way its file was marked when it was saved.
+    pub fn mark_copy(&self, version: &Version, copy: &Path) -> crate::Result<()> {
+        Ok(write(copy, &self.mark_of(version))?)
     }
 }

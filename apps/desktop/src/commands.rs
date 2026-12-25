@@ -191,7 +191,10 @@ pub fn open_version(app: AppHandle, s: State<App>, dir: State<DataDir>, version:
     let path = dir.join(format!("{stem} - old version {}.{ext}", v.id));
     if !path.exists() {
         std::fs::write(&path, data).map_err(text)?;
-        h.mark_copy(&v, &path);
+        if let Err(e) = h.mark_copy(&v, &path) {
+            let _ = std::fs::remove_file(&path);
+            return Err(text(e));
+        }
         // Read-only, so nobody types into a copy that is about to disappear.
         let mut p = std::fs::metadata(&path).map_err(text)?.permissions();
         p.set_readonly(true);

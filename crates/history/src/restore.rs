@@ -21,16 +21,14 @@ impl History {
         let when = crate::local_time(version.saved_at, "%Y-%m-%d %H.%M").unwrap_or_default();
         // The copy is as private as the file it came from.
         let like = fs::symlink_metadata(path).ok().filter(fs::Metadata::is_file).map(|m| m.permissions());
+        let mark = self.mark_of(&version);
         for n in 1..100 {
             let extra = if n == 1 { String::new() } else { format!(" ({n})") };
             let to = dir.join(format!("{stem} - version {when}{extra}.{ext}"));
-            match write_synced(&to, &data, like.as_ref()) {
+            match write_synced(&to, &data, like.as_ref(), || crate::mark::write(&to, &mark)) {
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(e) => return Err(e.into()),
-                Ok(_) => {
-                    self.mark_copy(&version, &to);
-                    return Ok(to);
-                }
+                Ok(_) => return Ok(to),
             }
         }
         told("There are already many copies of this version in the folder.")
@@ -62,7 +60,8 @@ impl History {
             None => None,
         };
         let tmp = dir.join(format!(".sheetlog-{}.tmp", random_name()?));
-        let ours = write_synced(&tmp, &data, like.as_ref())?;
+        let mark = self.mark_of(&version);
+        let ours = write_synced(&tmp, &data, like.as_ref(), || crate::mark::write(&tmp, &mark))?;
         let swap = (|| {
             if current.is_some_and(|at| fs::symlink_metadata(path).map(|m| stamp(&m)).ok() != Some(at)) {
                 return told("The file was saved again just now, so it was left alone. Please try again.");
@@ -70,7 +69,6 @@ impl History {
             if !same_file(&ours, &tmp) {
                 return told("Something else changed the folder meanwhile, so the file was left alone. Please try again.");
             }
-            self.mark_copy(&version, &tmp);
             Ok(fs::rename(&tmp, path)?)
         })();
         if swap.is_err() && same_file(&ours, &tmp) {

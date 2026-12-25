@@ -491,6 +491,15 @@ fn a_history_from_0_1_0_still_works() {
     drop(db);
 
     let mut h = History::open(&data).unwrap();
+    // Another file has taken its place, which says nothing about where this version came from.
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        fs::write(dir.join("gone.xlsm"), book(2)).unwrap();
+        let copy = h.restore_copy(1, 7).unwrap();
+        assert!(mark::get(&copy).is_some());
+        fs::remove_file(copy).unwrap();
+        fs::remove_file(dir.join("gone.xlsm")).unwrap();
+    }
     let v = h.timeline(1).unwrap();
     assert_eq!((v.len(), v[0].id, v[0].label.as_deref()), (1, 7, Some("Sent")));
     let copy = h.restore_copy(1, 7).unwrap();
@@ -614,4 +623,33 @@ fn unchanged_parts_of_large_files_are_stored_once() {
 
     w.h.forget_everything().unwrap();
     assert_eq!(on_disk(&w), 0);
+}
+
+/// A read-only file can't be marked any more, so the mark has to come before the permissions.
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn read_only_files_keep_their_mark() {
+    let mut w = World::new();
+    let p = w.save("Invoice.xlsm", 1);
+    mark::set(&p);
+    let mut only_read = fs::metadata(&p).unwrap().permissions();
+    only_read.set_readonly(true);
+    fs::set_permissions(&p, only_read).unwrap();
+    w.scan();
+    let f = w.only();
+    let copy = w.h.restore_copy(f.id, f.latest_id.unwrap()).unwrap();
+    assert_eq!(mark::get(&copy).as_deref(), Some(mark::WEB));
+    assert!(fs::metadata(&copy).unwrap().permissions().readonly());
+}
+
+/// Some browsers mark a file just after saving it, when Sheetlog may already have kept it.
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn a_mark_that_came_late_still_counts() {
+    let mut w = World::new();
+    let p = w.save("a.xlsm", 1);
+    w.scan();
+    mark::set(&p);
+    let f = w.only();
+    assert_eq!(mark::get(&w.h.restore_copy(f.id, f.latest_id.unwrap()).unwrap()).as_deref(), Some(mark::WEB));
 }

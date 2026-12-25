@@ -49,6 +49,8 @@ type Zip<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
 /// unpacked, not on what the file claims.
 pub(crate) struct Package<'a> {
     zip: Zip<'a>,
+    /// Office ignores capitals in part names, so a file could use them to hide something.
+    places: HashMap<String, usize>,
     left: u64,
 }
 
@@ -151,12 +153,22 @@ impl<'a> Package<'a> {
             return Err(ReadError::TooLarge);
         }
         let zip = zip::ZipArchive::new(Cursor::new(buf)).map_err(invalid)?;
-        Ok(Self { zip, left: limit })
+        let mut places = HashMap::new();
+        for i in 0..zip.len() {
+            if let Some(name) = zip.name_for_index(i).and_then(|n| n.ok()) {
+                places.entry(name.to_lowercase()).or_insert(i);
+            }
+        }
+        Ok(Self { zip, places, left: limit })
+    }
+
+    fn find(&self, name: &str) -> Option<usize> {
+        self.zip.index_for_name(name).or_else(|| self.places.get(&name.to_lowercase()).copied())
     }
 
     /// Returns false if the part doesn't exist.
     pub fn walk(&mut self, name: &str, f: impl FnMut(Ev) -> Result<()>) -> Result<bool> {
-        let Some(i) = self.zip.index_for_name(name) else { return Ok(false) };
+        let Some(i) = self.find(name) else { return Ok(false) };
         let inner = self.zip.by_index(i).map_err(invalid)?;
         let mut hit = false;
         let r = walk(BufReader::with_capacity(1 << 16, Limited { inner, left: &mut self.left, hit: &mut hit }), f);
@@ -196,14 +208,14 @@ impl<'a> Package<'a> {
 
     /// Tells two pictures or videos apart without unpacking them.
     pub fn fingerprint(&mut self, part: &str) -> Option<(u32, u64)> {
-        let i = self.zip.index_for_name(part)?;
+        let i = self.find(part)?;
         let f = self.zip.by_index_raw(i).ok()?;
         Some((f.crc32(), f.size()))
     }
 
     /// A whole part, or nothing if it doesn't exist.
     pub fn read(&mut self, part: &str) -> Result<Option<Vec<u8>>> {
-        let Some(i) = self.zip.index_for_name(part) else { return Ok(None) };
+        let Some(i) = self.find(part) else { return Ok(None) };
         let inner = self.zip.by_index(i).map_err(invalid)?;
         let (mut hit, mut out) = (false, Vec::new());
         let r = Limited { inner, left: &mut self.left, hit: &mut hit }.read_to_end(&mut out);
@@ -213,9 +225,9 @@ impl<'a> Package<'a> {
         r.map(|_| Some(out)).map_err(invalid)
     }
 
-    /// Names of the parts that end in this.
+    /// Names of the parts that end in this, in small letters.
     pub fn parts(&self, ending: &str) -> Vec<String> {
-        self.zip.file_names().flatten().filter(|n| n.ends_with(ending)).map(|n| n.into_owned()).collect()
+        self.places.keys().filter(|n| n.ends_with(ending)).cloned().collect()
     }
 }
 

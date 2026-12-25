@@ -2,7 +2,7 @@
 use crate::blocks::MAX_UNPACKED;
 use crate::diff::{diff_workbooks_with, preview_workbook, Cancelled, SheetDiff};
 use crate::kind::Kind;
-use crate::package::{attr, Ev, Package, Result};
+use crate::package::{attr, resolve, Ev, Package, Result};
 use crate::reader::Workbook;
 use crate::slides::{Deck, Slide};
 use crate::textdiff::{alike, compare, plain, Interner, Limits, Line, Tally};
@@ -24,7 +24,8 @@ enum Content {
 /// A file that has been read and is ready to be compared.
 pub struct Document {
     content: Content,
-    macros: Option<Vec<u8>>,
+    /// What each macro part contains.
+    macros: BTreeSet<Vec<u8>>,
     /// What the file loads from elsewhere when it is opened, as (kind, address).
     outside: BTreeSet<(String, String)>,
 }
@@ -105,6 +106,42 @@ pub struct Comparison {
     pub warnings: Vec<Warning>,
 }
 
+/// The file's macros, including the sheets that hold Excel's oldest kind. Like Office, this goes by
+/// how a part is referred to and by its declared type: its name could be anything.
+fn macros(p: &mut Package) -> Result<BTreeSet<Vec<u8>>> {
+    let mut found: BTreeSet<String> = p.parts("vbaproject.bin").into_iter().collect();
+    let is_macro = |kind: &str| kind.to_lowercase().contains("vbaproject") || kind.to_lowercase().contains("macrosheet");
+    for part in p.parts(".rels") {
+        // `word/_rels/document.xml.rels` speaks for `word/document.xml`.
+        let dir = part.rsplit_once("_rels/").map_or("", |x| x.0).to_string();
+        p.walk(&part, |e| {
+            if let Ev::Open("Relationship", t) = e {
+                if attr(t, "Type").is_some_and(|k| is_macro(&k)) {
+                    found.insert(resolve(&dir, &attr(t, "Target").unwrap_or_default()).to_lowercase());
+                }
+            }
+            Ok(())
+        })?;
+    }
+    p.walk("[Content_Types].xml", |e| {
+        if let Ev::Open("Override", t) = e {
+            if attr(t, "ContentType").is_some_and(|k| is_macro(&k)) {
+                found.insert(resolve("", &attr(t, "PartName").unwrap_or_default()).to_lowercase());
+            }
+        }
+        Ok(())
+    })?;
+    let mut out = BTreeSet::new();
+    for part in found {
+        // If it can't be found, that it was meant to be there is still worth a warning.
+        out.insert(match p.read(&part)? {
+            Some(data) => data,
+            None => part.into_bytes(),
+        });
+    }
+    Ok(out)
+}
+
 /// Everything the file loads from outside itself. Ordinary links that someone has to click don't count.
 fn outside(p: &mut Package) -> Result<BTreeSet<(String, String)>> {
     let mut out = BTreeSet::new();
@@ -132,19 +169,15 @@ pub fn read(buf: &[u8], kind: Kind) -> Result<Document> {
         Kind::Word => Content::Word(word::read_from(&mut p)?),
         Kind::PowerPoint => Content::PowerPoint(slides::read_from(&mut p)?),
     };
-    let macros = match p.parts("vbaProject.bin").first() {
-        Some(part) => p.read(part)?,
-        None => None,
-    };
-    Ok(Document { content, macros, outside: outside(&mut p)? })
+    Ok(Document { content, macros: macros(&mut p)?, outside: outside(&mut p)? })
 }
 
 fn warnings(old: Option<&Document>, new: &Document) -> Vec<Warning> {
     let mut out = Vec::new();
     if let Some(old) = old {
         match (&old.macros, &new.macros) {
-            (None, Some(_)) => out.push(Warning::MacrosAdded),
-            (Some(a), Some(b)) if a != b => out.push(Warning::MacrosChanged),
+            (a, b) if a.is_empty() && !b.is_empty() => out.push(Warning::MacrosAdded),
+            (a, b) if a != b && !b.is_empty() => out.push(Warning::MacrosChanged),
             _ => {}
         }
         let fresh: BTreeSet<&String> = new.outside.difference(&old.outside).map(|x| &x.1).collect();

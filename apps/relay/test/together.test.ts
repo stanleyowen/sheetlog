@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { WebSocket } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import { PanelLink, parseCode, type LinkState } from '../../../ui/src/panel/link.ts';
 import { loadConfig } from '../src/config.ts';
 import { createRelay } from '../src/server.ts';
@@ -51,6 +51,29 @@ test('requests, large answers, errors and events', { skip }, async () => {
   assert.equal(busy.filter((b) => b.status === 'rejected' && /busy/.test(String(b.reason))).length, 2);
   p.close();
   assert.ok(seen.length > 20 && !Buffer.concat(seen).includes('"ok"'), 'the server only sees sealed messages');
+});
+
+// Repeating the greeting would give both sides the same keys again, and with them the same
+// counters: old messages would be accepted twice, and new ones could be read.
+test('a server that repeats the greeting gets nothing', async () => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+  await new Promise((r) => server.on('listening', r));
+  const hellos: Buffer[] = [], sealed: Buffer[] = [];
+  let closed = 0;
+  server.on('connection', (ws) => {
+    ws.on('close', () => closed++);
+    ws.on('message', (d: Buffer, bin) => {
+      if (!bin) return ws.send('{"t":"desktop","online":true}');
+      if (d[0] === 1) { hellos.push(d); for (let i = 0; i < 3; i++) ws.send(Buffer.concat([Buffer.from([2]), Buffer.alloc(16, 9)])); } else sealed.push(d);
+    });
+  });
+  after(() => { server.clients.forEach((c) => c.terminate()); server.close(); });
+  const p = new PanelLink(`ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws`, parseCode(CODE)!);
+  await new Promise((r) => setTimeout(r, 500));
+  p.close();
+  assert.equal(hellos.length, 1);
+  assert.ok(sealed.length <= 1, `${sealed.length} messages sealed with the same key and position`);
+  assert.equal(closed, 1, 'the connection is dropped');
 });
 
 test('knowing the room is not enough without the code', { skip }, async () => {

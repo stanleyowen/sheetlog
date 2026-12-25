@@ -8,10 +8,10 @@ Anyone may put a file in a shared folder, so Sheetlog expects some to be hostile
 
 - It only reads XML and compares it. It never runs macros or formulas, follows links, or decodes pictures and videos.
 - Limits apply to what is really unpacked, not to what a file claims: 1 GB for Excel, 256 MB for Word and PowerPoint, 100,000 parts. Only 64 KB is unpacked when a save is noticed.
-- Comparisons have a time limit and can be cancelled. A crash while reading one file doesn't stop others from being kept.
+- Comparisons have limits on work and output, and can be cancelled. A crash while reading one file doesn't stop others from being kept.
 - Links and pipes in watched folders are skipped, so they can't lead outside.
-- Windows and macOS mark files from the internet, and Office is careful with those. The mark is stored with each version and put back when it is restored. If it isn't known, the copy is treated as untrusted.
-- A comparison warns when macros were added or changed, and when a file starts loading something from elsewhere, such as a remote template.
+- Windows and macOS mark files from the internet, and Office is careful with those. The mark is stored with each version and put back when it is restored. If it isn't known, as for versions kept by 0.1.0 whose file has changed since, the copy is treated as untrusted.
+- A comparison warns when macros were added or changed, whatever they are called inside the file, and when a file starts loading something from elsewhere, such as a remote template.
 
 ## The app
 
@@ -26,7 +26,7 @@ It is off until you connect it. See [how it works](office-panel.md).
 
 - Messages are encrypted between the panel and the app with AES-256-GCM. Keys come from a 160-bit code and fresh random values for each connection. The server can't read, change, repeat or reorder them.
 - A panel only reaches files it opened by their path, and versions in their timelines. It can't list files, replace them, delete history or change settings.
-- Paths from the panel never make Windows contact another computer, unless that server already holds a watched folder. Otherwise a path could be used to make Windows sign in to a stranger's server.
+- Paths from the panel never make Windows contact another computer, unless you have already connected it as a drive or added a folder from it to Sheetlog. Otherwise a path could be used to make Windows sign in to a stranger's server.
 - At most 16 panels can be connected, and two comparisons run at a time.
 - The add-in only has permission to read the open document.
 
@@ -38,4 +38,4 @@ It is off until you connect it. See [how it works](office-panel.md).
 - **The encryption hasn't been independently reviewed.** Don't use the panel with sensitive files.
 - **The installers aren't signed** with a paid certificate. Installers built after 0.1.0 come with checksums and a proof of origin: `gh attestation verify <file> --repo stanleyowen/sheetlog`.
 - **There are no automatic updates.** Watch the repository's releases to hear about fixes.
-- Warnings are a help, not a virus scanner. No warning doesn't mean a file is safe.
+- Warnings are a help, not a virus scanner. For example, they don't cover Word field codes that load other files. No warning doesn't mean a file is safe.

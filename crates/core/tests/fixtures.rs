@@ -166,3 +166,34 @@ fn damaged_files_never_panic() {
     // Otherwise the damage never got as far as the code this is meant to test.
     assert!(readable > total / 5, "only {readable} of {total} files were readable");
 }
+
+/// Office finds macros by how they are referred to, not by the name of the part.
+#[test]
+fn macros_are_found_whatever_they_are_called() {
+    let pack = |parts: &[(&str, &str)]| {
+        let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, data) in [("word/document.xml", "<w:document/>")].iter().chain(parts) {
+            z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(data.as_bytes()).unwrap();
+        }
+        read(&z.finish().unwrap().into_inner(), Kind::Word).unwrap()
+    };
+    let rel = |kind: &str, target: &str| format!("<Relationships><Relationship Id=\"r\" Type=\"http://schemas.microsoft.com/office/2006/relationships/{kind}\" Target=\"{target}\"/></Relationships>");
+    let warned = |a: &Document, b: &Document| {
+        let c = compare_documents(Some(a), b, &|| false).unwrap_or_else(|_| panic!("cancelled"));
+        serde_json::to_value(c).unwrap()["warnings"][0]["type"].as_str().unwrap_or("nothing").to_string()
+    };
+    let (vba, sheet) = (rel("vbaProject", "data.bin"), rel("xlMacrosheet", "/xl/macrosheets/sheet1.xml"));
+    let none = pack(&[]);
+    let one = pack(&[("word/data.bin", "one"), ("word/_rels/document.xml.rels", &vba)]);
+    assert_eq!(warned(&none, &one), "macrosAdded", "another name");
+    assert_eq!(warned(&none, &pack(&[("word/DATA.bin", "one"), ("word/_RELS/document.xml.RELS", &vba)])), "macrosAdded", "other capitals");
+    assert_eq!(warned(&none, &pack(&[("word/_rels/document.xml.rels", &rel("vbaProject", "missing.bin"))])), "macrosAdded", "not where it should be");
+    assert_eq!(warned(&none, &pack(&[("xl/macrosheets/sheet1.xml", "x"), ("word/_rels/document.xml.rels", &sheet)])), "macrosAdded", "macro sheet");
+    let types = "<Types><Override PartName=\"/word/x.bin\" ContentType=\"application/vnd.ms-office.vbaProject\"/></Types>";
+    assert_eq!(warned(&none, &pack(&[("[Content_Types].xml", types), ("word/x.bin", "one")])), "macrosAdded", "by its type");
+    let decoy = pack(&[("a/vbaProject.bin", "same"), ("word/data.bin", "one"), ("word/_rels/document.xml.rels", &vba)]);
+    let swapped = pack(&[("a/vbaProject.bin", "same"), ("word/data.bin", "two"), ("word/_rels/document.xml.rels", &vba)]);
+    assert_eq!(warned(&decoy, &swapped), "macrosChanged");
+    assert_eq!(warned(&one, &one), "nothing");
+}
