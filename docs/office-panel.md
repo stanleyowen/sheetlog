@@ -7,10 +7,10 @@ Office panel --encrypted--> relay on your server --encrypted--> Sheetlog
 ```
 
 - It is off until you connect it in Settings. Connecting creates a private 160-bit code, which you paste into the panel once in each Office app. Disconnecting makes that code stop working.
-- The relay can see addresses, timing and message sizes. It can't read, change or replay messages.
+- The relay can see addresses, timing, message sizes, how many panels are open and roughly when you save. It can't read, change or replay messages. It can hold them back or disconnect you.
 - The panel can't replace files, delete history or change folders. It asks Office for permission to read documents only, so it can't change the open file. That is also why it can jump to a cell or a slide, but not to a place in a Word document.
 - **The encryption has not been independently reviewed yet.** Until it has, use the panel only with files you don't mind others seeing.
-- A panel can only see versions of files it opens by their full path. While it is connected, someone with the code can still see the versions of any file whose location they know or guess.
+- A panel can only see versions of files it opens by their full path. While it is connected, someone with the code can still see, name and save copies of the versions of any file whose location they know or guess.
 - Whoever controls the server also serves the panel's code, so they could change it to read what the panel shows. The same goes for Cloudflare, which the server is reached through. Host it yourself or trust who does. The panel also loads Microsoft's `office.js` from Microsoft, which every add-in must.
 
 ## Run your own server
