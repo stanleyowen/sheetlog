@@ -140,7 +140,7 @@ async function impostor(act: (sealed: (text: string, pieces?: number) => Promise
         [up, down] = [await key('sheetlog/panel-to-desktop/1', 'decrypt'), await key('sheetlog/desktop-to-panel/1', 'encrypt')];
         return ws.send(Buffer.concat([Buffer.from([2]), ours]));
       }
-      const r = JSON.parse(Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv(got++), additionalData: d.subarray(0, 2) }, up!, d.subarray(2))).toString()) as { id: number; method: string; at?: number };
+      const r = JSON.parse(Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv(got++), additionalData: new Uint8Array(d.subarray(0, 2)) }, up!, new Uint8Array(d.subarray(2)))).toString()) as { id: number; method: string; at?: number };
       if (r.method === 'hello') return (await sealed(`{"id":${r.id},"ok":true}`)).forEach((f) => ws.send(f));
       await act(sealed, ws, r, connection);
     }); });
