@@ -1,4 +1,4 @@
-.notice { padding: 20px 16px; display: grid; gap: 14px; justify-items: start; }
+.notice { padding: 20px 16px; display: grid; gap: 14px; justify-items: start; align-content: start; }
 .notice h1 { font-size: 18px; }
 .notice form { display: grid; gap: 10px; width: 100%; justify-items: start; }
 .notice .problem { margin: 0; }
@@ -13,3 +13,4 @@
 .bar button { padding: 4px 9px; }
 .changes .inline { padding: 6px 14px; }
 .changes .problem { margin: 6px 14px; }
+.changes .reading { padding: 10px 8px 20px; }

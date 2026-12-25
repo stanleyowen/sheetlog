@@ -46,6 +46,13 @@ Sheetlog gives those files a history. Choose a folder and keep working as usual.
   <img src="docs/screenshots/changes-light.png" alt="Sheetlog showing what changed in a budget: a formula replaced by a typed value, three edited cells and one new row" width="900" />
 </picture>
 
+<br /><br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/word-dark.png" />
+  <img src="docs/screenshots/word-light.png" alt="Sheetlog showing what changed in a Word contract: 30 days became 14, one paragraph added and one deleted" width="900" />
+</picture>
+
 </div>
 
 | | |
