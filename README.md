@@ -80,19 +80,16 @@ Sheetlog gives those files a history. Choose a folder and keep working as usual.
 
 ## Get started
 
-> [!NOTE]
-> Word and PowerPoint support is new and isn't in version 0.1.0 yet. Until the next release, build it yourself.
-
 | System | Download |
 |---|---|
-| Mac (Apple and Intel) | [Sheetlog_0.1.0_universal.dmg](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_universal.dmg) |
-| Windows (most computers) | [Sheetlog_0.1.0_x64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_x64-setup.exe) |
-| Windows on ARM | [Sheetlog_0.1.0_arm64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_arm64-setup.exe) |
-| Linux | [AppImage](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.AppImage) or [.deb](https://github.com/stanleyowen/sheetlog/releases/download/v0.1.0/Sheetlog_0.1.0_amd64.deb) |
+| Mac (Apple and Intel) | [Sheetlog_0.2.0_universal.dmg](https://github.com/stanleyowen/sheetlog/releases/download/v0.2.0/Sheetlog_0.2.0_universal.dmg) |
+| Windows (most computers) | [Sheetlog_0.2.0_x64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.2.0/Sheetlog_0.2.0_x64-setup.exe) |
+| Windows on ARM | [Sheetlog_0.2.0_arm64-setup.exe](https://github.com/stanleyowen/sheetlog/releases/download/v0.2.0/Sheetlog_0.2.0_arm64-setup.exe) |
+| Linux | [AppImage](https://github.com/stanleyowen/sheetlog/releases/download/v0.2.0/Sheetlog_0.2.0_amd64.AppImage) or [.deb](https://github.com/stanleyowen/sheetlog/releases/download/v0.2.0/Sheetlog_0.2.0_amd64.deb) |
 
 Open it, click **Choose a folder**, and save a file in it to see its first change.
 
-The app isn't signed with a paid certificate yet, so your computer will warn you the first time. The [release notes](https://github.com/stanleyowen/sheetlog/releases/tag/v0.1.0) explain how to open it.
+The app isn't signed with a paid certificate yet, so your computer will warn you the first time. The [release notes](https://github.com/stanleyowen/sheetlog/releases/tag/v0.2.0) explain how to open it.
 
 ### Build it yourself
 
@@ -107,7 +104,7 @@ npm run tauri -- build
 The app is saved in `target/release/bundle`.
 
 > [!NOTE]
-> This is an early version. It has been tested on a Mac and on Windows 11 with real Excel saves. The Linux version builds and passes its tests, but hasn't been tried by hand.
+> This is an early version. It has been tested on a Mac and on Windows 11 with real Office saves. The Linux version builds and passes its tests, but hasn't been tried by hand.
 
 ### Good to know
 

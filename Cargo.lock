@@ -3415,7 +3415,7 @@ dependencies = [
 
 [[package]]
 name = "sheetlog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3434,7 +3434,7 @@ dependencies = [
 
 [[package]]
 name = "sheetlog-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "memchr",
  "quick-xml 0.43.0",
@@ -3446,7 +3446,7 @@ dependencies = [
 
 [[package]]
 name = "sheetlog-history"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "fastcdc",
@@ -3464,7 +3464,7 @@ dependencies = [
 
 [[package]]
 name = "sheetlog-link"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
