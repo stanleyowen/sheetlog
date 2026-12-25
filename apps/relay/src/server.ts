@@ -33,6 +33,10 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8',
 };
 
+/** Pages must arrive as they were sent. Otherwise Cloudflare adds its analytics and bot scripts to
+ * them, on a website that promises no tracking and in a panel that shows people's files. */
+const PAGE_CACHE = 'no-cache, no-transform';
+
 /** Everything that can be served, read once at the start, so requests never touch the disk. */
 function loadFiles(config: Config): Map<string, { body: Buffer; type: string; cache: string }> {
   const files = new Map<string, { body: Buffer; type: string; cache: string }>();
@@ -45,7 +49,7 @@ function loadFiles(config: Config): Map<string, { body: Buffer; type: string; ca
     // Hidden files, and anything reached through a link to another folder, are never served.
     if (parts.some((p) => p.startsWith('.')) || !realpathSync(full).startsWith(root + sep)) continue;
     const path = `/${parts.join('/')}`;
-    files.set(path, { body: readFileSync(full), type, cache: path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
+    files.set(path, { body: readFileSync(full), type, cache: path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : type === TYPES['.html'] ? PAGE_CACHE : 'no-cache' });
   }
   // The website is served at the bare address only.
   const site = files.get('/site/index.html');

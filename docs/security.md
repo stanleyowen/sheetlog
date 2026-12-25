@@ -1,6 +1,6 @@
 # Security
 
-What Sheetlog protects against, how, and what it doesn't cover. Found a problem? Please open an issue that only asks for a private way to reach us, without the details.
+What Sheetlog protects against, how, and what it doesn't cover. Found a problem? Please [report it privately](https://github.com/stanleyowen/sheetlog/security/advisories/new) rather than in a public issue.
 
 ## Files are untrusted
 

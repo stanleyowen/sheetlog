@@ -152,3 +152,11 @@ test('the add-in covers Excel, Word and PowerPoint and may only read', async () 
   // Every id that is used is also defined.
   for (const [, id] of xml.matchAll(/resid="(\w+)"/g)) assert.ok(xml.includes(`id="${id}"`), id);
 });
+
+test('pages ask not to be altered on the way', async () => {
+  for (const path of ['/', '/panel.html']) {
+    const r = await fetch(`http://${base}${path}`);
+    if (r.status === 200) assert.match(r.headers.get('cache-control') ?? '', /\bno-transform\b/, path);
+  }
+  assert.equal((await fetch(`http://${base}/panel.html`)).status, 200);
+});
