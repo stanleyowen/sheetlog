@@ -298,7 +298,7 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
     if new {
         store(&tx, &h.objects, &hash, &data)?;
         // Copying an old file over a new one keeps its old date. The timeline shows when it happened.
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = jiff::Timestamp::now().as_millisecond();
         let saved = at.mtime / 1_000_000;
         let saved = if last.is_some_and(|l| saved <= l.1) || saved > now { now } else { saved };
         tx.execute(

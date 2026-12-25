@@ -2,7 +2,6 @@ use crate::objects::write_synced;
 use crate::scan::{capture, open_plain, stamp};
 use crate::store::History;
 use crate::{told, Kind, Result};
-use chrono::{Local, TimeZone};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +18,7 @@ impl History {
         };
         let stem = path.file_stem().unwrap_or_default().to_string_lossy();
         let ext = Path::new(&version.file_name).extension().unwrap_or_default().to_string_lossy();
-        let when = Local.timestamp_millis_opt(version.saved_at).single().map(|t| t.format("%Y-%m-%d %H.%M").to_string()).unwrap_or_default();
+        let when = crate::local_time(version.saved_at, "%Y-%m-%d %H.%M").unwrap_or_default();
         // The copy is as private as the file it came from.
         let like = fs::symlink_metadata(path).ok().filter(fs::Metadata::is_file).map(|m| m.permissions());
         for n in 1..100 {
