@@ -3,14 +3,16 @@ name = "sheetlog-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Reads and compares Excel workbooks. No disk or network access."
+description = "Reads and compares Excel, Word and PowerPoint files. No disk or network access."
 
 [lints.rust]
 unsafe_code = "forbid"
 
 [dependencies]
+memchr = "2"
 quick-xml = "0.43.0"
 serde = { version = "1.0.230", features = ["derive", "rc"] }
+similar = { version = "3.3.0", default-features = false, features = ["std"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

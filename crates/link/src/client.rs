@@ -1,9 +1,9 @@
-//! Keeps Sheetlog connected to the server and answers the Excel panels.
+//! Keeps Sheetlog connected to the server and answers the Office panels.
 use crate::crypto::{Code, Session, HELLO, REFUSED, SEALED, WELCOME};
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, value::RawValue, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, watch};
@@ -14,11 +14,27 @@ const MAX_REQUEST: usize = 64 * 1024;
 const MAX_REPLY: usize = 16 * 1024 * 1024;
 /// Per panel. Comparing is real work, so a panel can't pile it up.
 const MAX_BUSY: usize = 4;
+/// The server allows this many too, but it isn't trusted to.
+const MAX_PANELS: usize = 16;
 /// The server checks in every 30 seconds.
 const SILENCE: Duration = Duration::from_secs(75);
 
+/// The files one panel has opened since it connected. It may not ask about any others.
+#[derive(Clone, Default)]
+pub struct Opened(Arc<Mutex<HashSet<i64>>>);
+
+impl Opened {
+    pub fn add(&self, file: i64) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).insert(file);
+    }
+
+    pub fn all(&self) -> Vec<i64> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).iter().copied().collect()
+    }
+}
+
 /// Answers a request with JSON text, or a message for the person using the panel.
-pub type Handler = Arc<dyn Fn(&str, Value) -> Result<String, String> + Send + Sync>;
+pub type Handler = Arc<dyn Fn(&Opened, &str, Value) -> Result<String, String> + Send + Sync>;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "state", content = "panels")]
@@ -122,6 +138,7 @@ struct Panel {
     session: Session,
     proven: bool,
     busy: usize,
+    opened: Opened,
 }
 
 fn answer(id: u64, result: Result<String, String>) -> String {
@@ -156,11 +173,14 @@ async fn converse(url: &str, code: &Code, handler: &Handler, events: &broadcast:
                     let id = u32::from_be_bytes(id.try_into().ok()?);
                     match frame.first() {
                         Some(&HELLO) => {
+                            if panels.len() >= MAX_PANELS && !panels.contains_key(&id) {
+                                continue;
+                            }
                             let Ok(theirs) = <[u8; 16]>::try_from(&frame[1..]) else { continue };
                             let mut ours = [0; 16];
                             getrandom::fill(&mut ours).ok()?;
                             turns += 1;
-                            panels.insert(id, Panel { turn: turns, session: Session::new(code, &theirs, &ours, true), proven: false, busy: 0 });
+                            panels.insert(id, Panel { turn: turns, session: Session::new(code, &theirs, &ours, true), proven: false, busy: 0, opened: Opened::default() });
                             out.send(address(id, &[[WELCOME].as_slice(), &ours].concat())).await.ok()?;
                         }
                         Some(&SEALED) => {
@@ -190,9 +210,9 @@ async fn converse(url: &str, code: &Code, handler: &Handler, events: &broadcast:
                                 continue;
                             }
                             p.busy += 1;
-                            let (handler, done, turn) = (handler.clone(), done.clone(), p.turn);
+                            let (handler, done, turn, opened) = (handler.clone(), done.clone(), p.turn, p.opened.clone());
                             tokio::task::spawn_blocking(move || {
-                                let run = std::panic::AssertUnwindSafe(|| handler(&r.method, r.params));
+                                let run = std::panic::AssertUnwindSafe(|| handler(&opened, &r.method, r.params));
                                 let result = std::panic::catch_unwind(run).unwrap_or_else(|_| Err("Something went wrong in Sheetlog.".into()));
                                 let _ = done.send((id, turn, answer(r.id, result)));
                             });
@@ -240,6 +260,44 @@ mod tests {
         assert_eq!(check_address("http://localhost:8788").unwrap(), "http://localhost:8788");
         for bad in ["", "http://sheetlog.example.com", "https://a b", "https://x/y", "ftp://x", "https://user@x"] {
             assert!(check_address(bad).is_err(), "{bad}");
+        }
+    }
+
+    /// Plays the server, so it can do things the real one wouldn't.
+    #[tokio::test]
+    async fn panels_are_limited_and_kept_apart() {
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = format!("http://{}", server.local_addr().unwrap());
+        let code = Code::generate().unwrap();
+        let handler: Handler = Arc::new(|opened, method, params| {
+            if method == "open" {
+                opened.add(params.as_i64().unwrap());
+            }
+            Ok(json!(opened.all()).to_string())
+        });
+        let _link = connect(&address, code.clone(), handler, || {});
+        let mut ws = tokio_tungstenite::accept_async(server.accept().await.unwrap().0).await.unwrap();
+        assert!(matches!(ws.next().await, Some(Ok(Message::Text(_)))));
+
+        let ours = [7; 16];
+        let mut sessions = Vec::new();
+        for id in 0..40u32 {
+            ws.send(Message::binary([id.to_be_bytes().as_slice(), &[HELLO], &ours].concat())).await.unwrap();
+        }
+        while let Ok(Some(Ok(Message::Binary(b)))) = timeout(Duration::from_millis(500), ws.next()).await {
+            assert_eq!(b[4], WELCOME);
+            sessions.push(Session::new(&code, &ours, &b[5..].try_into().unwrap(), false));
+        }
+        assert_eq!(sessions.len(), MAX_PANELS);
+
+        for (id, method, params, want) in [(0u32, "open", 5, json!([5])), (1, "look", 0, json!([])), (0, "look", 0, json!([5]))] {
+            let request = json!({ "id": 1, "method": method, "params": params }).to_string();
+            for f in sessions[id as usize].seal(request.as_bytes()) {
+                ws.send(Message::binary([id.to_be_bytes().as_slice(), &f].concat())).await.unwrap();
+            }
+            let Some(Ok(Message::Binary(b))) = ws.next().await else { panic!("no answer") };
+            let reply = sessions[id as usize].open(&b[4..], 1000).unwrap().unwrap();
+            assert_eq!(serde_json::from_slice::<Value>(&reply).unwrap()["ok"], want, "panel {id}: {method}");
         }
     }
 

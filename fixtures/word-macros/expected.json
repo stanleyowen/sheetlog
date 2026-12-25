@@ -1,0 +1,53 @@
+{
+  "diff": {
+    "blocks": [],
+    "counts": {
+      "added": 0,
+      "comments": 0,
+      "edited": 0,
+      "moved": 0,
+      "pictures": 0,
+      "removed": 0,
+      "rows": 0
+    },
+    "truncated": false,
+    "warnings": [
+      {
+        "type": "macrosAdded"
+      },
+      {
+        "type": "outside",
+        "value": "https://evil.example/template.dotm"
+      }
+    ]
+  },
+  "preview": {
+    "blocks": [
+      {
+        "place": "body",
+        "rows": [
+          {
+            "look": "text",
+            "parts": [
+              [
+                0,
+                "Hello"
+              ]
+            ],
+            "t": "same"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "added": 0,
+      "comments": 0,
+      "edited": 0,
+      "moved": 0,
+      "pictures": 0,
+      "removed": 0,
+      "rows": 0
+    },
+    "truncated": false
+  }
+}

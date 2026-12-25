@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The Excel panel and the website, built into the folder the relay serves.
+// The Office panel and the website, built into the folder the relay serves.
 export default defineConfig({
   plugins: [react()],
   publicDir: 'panel-public',

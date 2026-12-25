@@ -1,8 +1,10 @@
-//! Finds saved spreadsheets by looking at folders regularly. File events would be quicker,
+//! Finds saved Office files by looking at folders regularly. File events would be quicker,
 //! but they are unreliable on network and USB drives, which is where this matters most.
+use crate::objects::{split, Objects};
 use crate::store::{plain_path, History};
 use crate::{Error, Result};
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use sheetlog_core::Kind;
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -46,19 +48,17 @@ pub(crate) fn stamp(m: &fs::Metadata) -> Stamp {
     Stamp { size: m.len() as i64, mtime }
 }
 
-fn is_spreadsheet(name: &str) -> bool {
-    // `~$Budget.xlsx` is Excel's note that Budget.xlsx is open.
-    !name.starts_with("~$")
-        && !name.starts_with('.')
-        && name.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case("xlsx") || e.eq_ignore_ascii_case("xlsm"))
+fn is_wanted(name: &str, kinds: &[Kind]) -> bool {
+    // `~$Budget.xlsx` is Office's note that Budget.xlsx is open.
+    !name.starts_with("~$") && !name.starts_with('.') && Kind::of(name).is_some_and(|k| kinds.contains(&k))
 }
 
 fn skip_dir(name: &str) -> bool {
     name.starts_with('.') || ["node_modules", "$RECYCLE.BIN", "System Volume Information", "Library"].contains(&name)
 }
 
-/// Lists spreadsheets. Returns false if some subfolder couldn't be read.
-fn list(root: &Path, skip: &Path, out: &mut Vec<(PathBuf, Stamp)>) -> std::io::Result<bool> {
+/// Lists files of these kinds. Returns false if some subfolder couldn't be read.
+fn list(root: &Path, skip: &Path, kinds: &[Kind], out: &mut Vec<(PathBuf, Stamp)>) -> std::io::Result<bool> {
     let mut complete = true;
     let mut dirs = vec![root.to_path_buf()];
     while let Some(dir) = dirs.pop() {
@@ -81,7 +81,7 @@ fn list(root: &Path, skip: &Path, out: &mut Vec<(PathBuf, Stamp)>) -> std::io::R
             let Ok(kind) = e.file_type() else { continue };
             if kind.is_dir() && !skip_dir(&name) && e.path() != skip {
                 dirs.push(e.path());
-            } else if kind.is_file() && is_spreadsheet(&name) {
+            } else if kind.is_file() && is_wanted(&name, kinds) {
                 match e.metadata() {
                     Ok(m) => out.push((e.path(), stamp(&m))),
                     Err(_) => complete = false,
@@ -102,19 +102,20 @@ impl Scanner {
     /// Looks at every watched folder once.
     pub fn scan(&mut self, h: &mut History) -> Result<ScanReport> {
         let mut report = ScanReport::default();
+        let kinds = h.kinds()?;
         for folder in h.folders()?.into_iter().filter(|f| f.watching) {
             let mut found = Vec::new();
             // Not reachable, for example an unplugged drive. Its files are not gone.
-            let Ok(complete) = list(Path::new(&folder.path), &plain_path(h.dir.clone()), &mut found) else {
+            let Ok(complete) = list(Path::new(&folder.path), &plain_path(h.dir.clone()), &kinds, &mut found) else {
                 report.offline.push(folder.id);
                 continue;
             };
-            self.scan_folder(h, folder.id, found, complete, &mut report)?;
+            self.scan_folder(h, folder.id, &kinds, found, complete, &mut report)?;
         }
         Ok(report)
     }
 
-    fn scan_folder(&mut self, h: &mut History, folder: i64, found: Vec<(PathBuf, Stamp)>, complete: bool, report: &mut ScanReport) -> Result<()> {
+    fn scan_folder(&mut self, h: &mut History, folder: i64, kinds: &[Kind], found: Vec<(PathBuf, Stamp)>, complete: bool, report: &mut ScanReport) -> Result<()> {
         let mut known: HashMap<String, Known> = h
             .db
             .prepare_cached("SELECT path, id, disk_size, disk_mtime, missing FROM files WHERE folder_id = ?1")?
@@ -167,7 +168,8 @@ impl Scanner {
             }
         }
         if complete {
-            for (path, k) in known.iter().filter(|(_, k)| !k.missing) {
+            // Files of a kind that is switched off weren't looked for, so they aren't gone.
+            for (path, k) in known.iter().filter(|(p, k)| !k.missing && Kind::of(p).is_some_and(|k| kinds.contains(&k))) {
                 // The path is checked too: a file that was just recognised as renamed has a new one.
                 report.changed |= h.db.execute("UPDATE files SET missing = 1 WHERE id = ?1 AND path = ?2", params![k.id, path])? > 0;
             }
@@ -208,6 +210,7 @@ pub(crate) fn open_plain(path: &Path) -> Result<(fs::File, fs::Metadata)> {
 
 /// Reads a file only if it is complete and nobody changed it meanwhile.
 fn read_stable(path: &Path) -> Result<(Vec<u8>, Stamp, sheetlog_core::Meta)> {
+    let Some(kind) = path.to_str().and_then(Kind::of) else { return crate::told("This isn’t a kind of file Sheetlog keeps.") };
     let (f, before) = open_plain(path)?;
     if before.len() > MAX_FILE {
         return crate::told("This file is larger than 500 MB, so its versions aren’t kept.");
@@ -219,10 +222,27 @@ fn read_stable(path: &Path) -> Result<(Vec<u8>, Stamp, sheetlog_core::Meta)> {
         return crate::told("The file was still being saved.");
     }
     // A bug in the reader must never stop other files from being kept.
-    match std::panic::catch_unwind(|| sheetlog_core::read_meta(&data)) {
+    match std::panic::catch_unwind(|| sheetlog_core::read_meta(&data, kind)) {
         Ok(Ok(meta)) => Ok((data, after, meta)),
-        _ => crate::told("This doesn’t look like a complete Excel file."),
+        _ => crate::told(format!("This doesn’t look like a complete {} file.", kind.app())),
     }
+}
+
+/// Stores a file's contents, large ones in pieces.
+fn store(tx: &Transaction, objects: &Objects, hash: &str, data: &[u8]) -> Result<()> {
+    let pieces = split(data);
+    if pieces.is_empty() {
+        return objects.put(hash, data);
+    }
+    // Every piece is looked at even if this file was stored before: some may be gone after a crash.
+    tx.execute("DELETE FROM pieces WHERE whole = ?1", [hash])?;
+    let mut add = tx.prepare_cached("INSERT INTO pieces (whole, n, hash, size) VALUES (?1, ?2, ?3, ?4)")?;
+    for (n, piece) in pieces.into_iter().enumerate() {
+        let name = blake3::hash(piece).to_hex().to_string();
+        objects.put(&name, piece)?;
+        add.execute(params![hash, n as i64, name, piece.len() as i64])?;
+    }
+    Ok(())
 }
 
 /// Records the file's current contents. Returns false if they were already the latest version,
@@ -231,6 +251,7 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
     let (data, at, meta) = read_stable(path)?;
     let Some(text) = path.to_str() else { return crate::told("The file name can’t be read.") };
     let hash = blake3::hash(&data).to_hex().to_string();
+    let mark = crate::mark::read(path);
     // The write lock is taken before storing the contents, so a clean-up can't remove them in between.
     let tx = h.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let mut id: Option<i64> = tx.query_row("SELECT id FROM files WHERE path = ?1", [text], |r| r.get(0)).optional()?;
@@ -246,6 +267,9 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
         id = candidates
             .into_iter()
             .find(|(_, p, f)| {
+                if Kind::of(p) != Kind::of(text) {
+                    return false;
+                }
                 let p = Path::new(p);
                 // The parent must be reachable: files on an unplugged drive haven't moved.
                 if *f == folder { !present.contains(p) } else { !p.exists() && p.parent().is_some_and(Path::is_dir) }
@@ -272,14 +296,14 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
         tx.query_row("SELECT hash, saved_at FROM versions WHERE file_id = ?1 ORDER BY id DESC LIMIT 1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
     let new = last.as_ref().is_none_or(|l| l.0 != hash);
     if new {
-        h.objects.put(&hash, &data)?;
+        store(&tx, &h.objects, &hash, &data)?;
         // Copying an old file over a new one keeps its old date. The timeline shows when it happened.
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = jiff::Timestamp::now().as_millisecond();
         let saved = at.mtime / 1_000_000;
         let saved = if last.is_some_and(|l| saved <= l.1) || saved > now { now } else { saved };
         tx.execute(
-            "INSERT INTO versions (file_id, hash, size, saved_at, author, encrypted) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, hash, at.size, saved, meta.author, meta.encrypted],
+            "INSERT INTO versions (file_id, hash, size, saved_at, author, encrypted, mark) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![id, hash, at.size, saved, meta.author, meta.encrypted, mark],
         )?;
     }
     tx.commit()?;

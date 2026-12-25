@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Excel panel and deploys it with the relay, as Docker containers.
+# Builds the Office panel and deploys it with the relay, as Docker containers.
 #
 #   ./deploy/deploy.sh user@server
 #

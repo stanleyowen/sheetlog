@@ -1,4 +1,4 @@
-// Who is connected to whom. One room is one copy of Sheetlog plus the Excel panels paired with it.
+// Who is connected to whom. One room is one copy of Sheetlog plus the Office panels paired with it.
 // Kept in memory only: when everyone leaves, the room is gone.
 
 export interface Peer {

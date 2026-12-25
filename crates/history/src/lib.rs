@@ -1,4 +1,4 @@
-//! Keeps a private copy of every saved version of the spreadsheets in chosen folders.
+//! Keeps a private copy of every saved version of the Office files in chosen folders.
 mod mark;
 mod objects;
 mod restore;
@@ -6,7 +6,7 @@ mod retention;
 mod scan;
 mod store;
 
-pub use mark::{carry_mark, mark_untrusted};
+pub use sheetlog_core::Kind;
 pub use scan::{Problem, ScanReport, Scanner};
 pub use store::{File, Folder, History, Usage, Version};
 
@@ -19,6 +19,12 @@ pub enum Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// A time in milliseconds since 1970, written the way this computer's clock shows it.
+pub(crate) fn local_time(ms: i64, format: &str) -> Option<String> {
+    let t = jiff::Timestamp::from_millisecond(ms).ok()?.to_zoned(jiff::tz::TimeZone::system());
+    jiff::fmt::strtime::format(format, &t).ok()
+}
 
 pub(crate) fn told<T>(s: impl Into<String>) -> Result<T> {
     Err(Error::Told(s.into()))
@@ -44,5 +50,21 @@ impl From<std::io::Error> for Error {
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Self {
         Self::Db(e)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn times_follow_this_computers_clock() {
+        // Compared with the system's own answer, whatever zone the test runs in.
+        #[cfg(unix)]
+        {
+            let flag = if cfg!(target_os = "macos") { ["-r", "1700000000"] } else { ["-d", "@1700000000"] };
+            let out = std::process::Command::new("date").args(flag).arg("+%Y-%m-%d %H.%M").output().unwrap();
+            assert_eq!(super::local_time(1_700_000_000_000, "%Y-%m-%d %H.%M").unwrap(), String::from_utf8(out.stdout).unwrap().trim());
+        }
+        assert_eq!(super::local_time(1_700_000_000_000, "%Y-%m").unwrap(), "2023-11");
+        assert_eq!(super::local_time(i64::MAX, "%Y"), None);
     }
 }

@@ -1,4 +1,8 @@
-// The file that tells Excel about the add-in: its name, its button and where the panel lives.
+// The file that tells Office about the add-in: its name, its button and where the panel lives.
+// It only asks to read documents, so the panel can never change one.
+
+/** Excel, Word and PowerPoint. */
+const HOSTS = ['Workbook', 'Document', 'Presentation'];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -9,27 +13,7 @@ export function manifest(publicUrl: string): string {
                     <bt:Image size="32" resid="Icon32"/>
                     <bt:Image size="80" resid="Icon80"/>
                   </${tag}>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
-  <Id>5b0c6d0e-6c0b-4f0e-9a53-7f3f2d1f8a41</Id>
-  <Version>1.0.0.0</Version>
-  <ProviderName>Sheetlog</ProviderName>
-  <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sheetlog"/>
-  <Description DefaultValue="See earlier versions of this workbook and what changed. Needs the Sheetlog app on this computer."/>
-  <IconUrl DefaultValue="${u}/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="${u}/icon-64.png"/>
-  <SupportUrl DefaultValue="${u}/panel.html"/>
-  <Hosts>
-    <Host Name="Workbook"/>
-  </Hosts>
-  <DefaultSettings>
-    <SourceLocation DefaultValue="${u}/panel.html"/>
-  </DefaultSettings>
-  <Permissions>ReadWriteDocument</Permissions>
-  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
-    <Hosts>
-      <Host xsi:type="Workbook">
+  const host = (type: string) => `      <Host xsi:type="${type}">
         <DesktopFormFactor>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
@@ -53,7 +37,27 @@ export function manifest(publicUrl: string): string {
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
-    </Hosts>
+`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
+  <Id>5b0c6d0e-6c0b-4f0e-9a53-7f3f2d1f8a41</Id>
+  <Version>1.1.0.0</Version>
+  <ProviderName>Sheetlog</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Sheetlog"/>
+  <Description DefaultValue="See earlier versions of this file and what changed. Needs the Sheetlog app on this computer."/>
+  <IconUrl DefaultValue="${u}/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="${u}/icon-64.png"/>
+  <SupportUrl DefaultValue="${u}/panel.html"/>
+  <Hosts>
+${HOSTS.map((h) => `    <Host Name="${h}"/>\n`).join('')}  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="${u}/panel.html"/>
+  </DefaultSettings>
+  <Permissions>ReadDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+${HOSTS.map(host).join('')}    </Hosts>
     <Resources>
       <bt:Images>
         <bt:Image id="Icon16" DefaultValue="${u}/icon-16.png"/>
@@ -68,7 +72,7 @@ export function manifest(publicUrl: string): string {
         <bt:String id="Button" DefaultValue="Versions"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="Tip" DefaultValue="See earlier versions of this workbook and what changed."/>
+        <bt:String id="Tip" DefaultValue="See earlier versions of this file and what changed."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

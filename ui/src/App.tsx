@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Backend, Comparison, FileInfo, PanelInfo, State, Version } from './backend';
+import { KINDS, type Backend, type Comparison, type FileInfo, type Kind, type PanelInfo, type State, type Version } from './backend';
 import { Compare } from './Compare';
 import { Confirm, Dialog } from './Dialog';
+import { FileIcon } from './FileIcon';
+import { Menu } from './Menu';
 import { baseName, bytes, clock, crowded, day, moment, t } from './strings';
 
 type Pane = 'files' | 'versions' | 'compare';
@@ -48,6 +50,7 @@ export function App({ backend }: { backend: Backend }) {
   }
   return (
     <>
+      {state && state.folders.length > 0 && !state.kindsChosen && <NewKinds backend={backend} act={act} />}
       {body}
       {settings && state && <Settings backend={backend} state={state} act={act} ask={(a) => { setSettings(false); setAsk(a); }} onClose={() => setSettings(false)} />}
       {ask && <Confirm {...ask} onYes={() => void act(ask.run)} onClose={() => setAsk(null)} />}
@@ -60,13 +63,46 @@ export function App({ backend }: { backend: Backend }) {
 
 type Act = (job: () => Promise<unknown>, done?: string | ((r: unknown) => string)) => Promise<void>;
 
+/** For people who started with Sheetlog when it only knew Excel. Nothing more is kept until they say so. */
+function NewKinds({ backend, act }: { backend: Backend; act: Act }) {
+  return (
+    <aside className="banner" role="region" aria-label={t.newKindsTitle}>
+      <div><strong>{t.newKindsTitle}</strong><p>{t.newKindsBody}</p></div>
+      <div className="buttons">
+        <button type="button" onClick={() => void act(() => backend.setKinds(['excel']))}>{t.newKindsNo}</button>
+        <button type="button" className="primary" onClick={() => void act(() => backend.setKinds(KINDS))}>{t.newKindsYes}</button>
+      </div>
+    </aside>
+  );
+}
+
+/** At least one always stays on. */
+function KindChoice({ kinds, onChange }: { kinds: Kind[]; onChange: (kinds: Kind[]) => void }) {
+  return (
+    <fieldset className="kinds">
+      <legend>{t.kinds}</legend>
+      {KINDS.map((k) => {
+        const on = kinds.includes(k);
+        return (
+          <label key={k}>
+            <input type="checkbox" checked={on} disabled={on && kinds.length === 1} onChange={() => onChange(KINDS.filter((x) => (x === k ? !on : kinds.includes(x))))} />
+            <FileIcon kind={k} />{t.kind[k]}
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 function Welcome({ backend, act }: { backend: Backend; act: Act }) {
   const [login, setLogin] = useState(true);
+  const [kinds, setKinds] = useState(KINDS);
   return (
     <main className="welcome">
       <h1>{t.welcomeTitle}</h1>
       <p>{t.welcomeBody}</p>
-      <button type="button" className="primary big" onClick={() => void act(async () => { if (await backend.chooseFolder()) await backend.setAutostart(login); })}>{t.chooseFolder}</button>
+      <KindChoice kinds={kinds} onChange={setKinds} />
+      <button type="button" className="primary big" onClick={() => void act(async () => { await backend.setKinds(kinds); if (await backend.chooseFolder()) await backend.setAutostart(login); })}>{t.chooseFolder}</button>
       <label><input type="checkbox" checked={login} onChange={(e) => setLogin(e.target.checked)} />{t.startAtLogin}</label>
       <p className="muted">{t.welcomeNote}</p>
     </main>
@@ -75,21 +111,30 @@ function Welcome({ backend, act }: { backend: Backend; act: Act }) {
 
 function Files({ state, selected, backend, act, onPick, onSettings }: { state: State; selected: number | null; backend: Backend; act: Act; onPick: (id: number) => void; onSettings: () => void }) {
   const [query, setQuery] = useState('');
+  const [only, setOnly] = useState<Kind | null>(null);
   const { status } = state;
   const q = query.trim().toLocaleLowerCase();
-  const shown = state.files.filter((f) => !q || f.name.toLocaleLowerCase().includes(q));
+  const present = KINDS.filter((k) => state.files.some((f) => f.kind === k));
+  const kind = only && present.includes(only) ? only : null;
+  const shown = state.files.filter((f) => (!kind || f.kind === kind) && (!q || f.name.toLocaleLowerCase().includes(q)));
   const watched = new Set(state.folders.filter((f) => f.watching).map((f) => f.id));
-  const count = state.files.filter((f) => watched.has(f.folderId) && !f.missing).length;
+  const count = state.files.filter((f) => watched.has(f.folderId) && state.kinds.includes(f.kind) && !f.missing).length;
   const [tone, text] = status.stopped ? ['bad', t.stopped] : status.paused ? ['warn', t.paused] : status.lowDisk ? ['warn', t.lowDisk]
     : status.problems.length ? ['warn', t.someProblems(status.problems.length)] : !status.ready ? ['', t.looking] : ['good', t.protected(count)];
   return (
     <nav className="files" aria-label={t.folders}>
       <input type="search" placeholder={t.search} aria-label={t.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+      {present.length > 1 && (
+        <div className="filter" role="group" aria-label={t.filter}>
+          <button type="button" aria-pressed={!kind} onClick={() => setOnly(null)}>{t.allKinds}</button>
+          {present.map((k) => <button type="button" key={k} aria-pressed={kind === k} aria-label={t.kind[k]} title={t.kind[k]} onClick={() => setOnly(kind === k ? null : k)}><FileIcon kind={k} /></button>)}
+        </div>
+      )}
       <div className="list">
-        {q && !shown.length && <p className="muted pad">{t.noMatches}</p>}
+        {(q || kind) && !shown.length && <p className="muted pad">{t.noMatches}</p>}
         {state.folders.map((folder) => {
           const files = shown.filter((f) => f.folderId === folder.id);
-          if (q && !files.length) return null;
+          if ((q || kind) && !files.length) return null;
           const note = !folder.watching ? t.folderStopped : status.offline.includes(folder.id) ? t.folderOffline : '';
           return (
             <section key={folder.id}>
@@ -99,8 +144,9 @@ function Files({ state, selected, backend, act, onPick, onSettings }: { state: S
                 {files.map((f) => (
                   <li key={f.id}>
                     <button type="button" aria-current={f.id === selected} title={f.path} onClick={() => onPick(f.id)}>
+                      <FileIcon kind={f.kind} named />
                       <span>{f.name}</span>
-                      <small>{f.missing ? t.fileMissing : f.lastSaved ? moment(f.lastSaved) : ''}</small>
+                      <small>{f.missing ? t.fileMissing : !state.kinds.includes(f.kind) ? t.folderStopped : f.lastSaved ? moment(f.lastSaved) : ''}</small>
                     </button>
                   </li>
                 ))}
@@ -148,12 +194,14 @@ function History({ backend, state, file, act, ask, fail, setPane }: { backend: B
       <section className="versions" aria-label={file.name}>
         <header>
           <button type="button" className="back" onClick={() => setPane('files')}>{t.back}</button>
-          <h1 title={file.path}>{file.name}</h1>
-          <p className="muted">{file.missing ? t.fileMissing : t.versions(versions?.length ?? file.versions)}</p>
-          <div className="links">
-            {!file.missing && <button type="button" className="link" onClick={() => void act(() => backend.reveal(file.id))}>{t.showInFolder}</button>}
-            <button type="button" className="link" onClick={() => ask({ title: t.forgetFileTitle(file.name), body: t.forgetFileBody, action: t.deleteHistory, run: () => backend.forgetFile(file.id) })}>{t.forgetFile}</button>
+          <div className="name">
+            <h1 title={file.path}><FileIcon kind={file.kind} named />{file.name}</h1>
+            <Menu label={t.moreActions} items={[
+              ...(file.missing ? [] : [{ label: t.showInFolder, run: () => void act(() => backend.reveal(file.id)) }]),
+              { label: t.forgetFile, danger: true, run: () => ask({ title: t.forgetFileTitle(file.name), body: t.forgetFileBody, action: t.deleteHistory, run: () => backend.forgetFile(file.id) }) },
+            ]} />
           </div>
+          <p className="muted">{file.missing ? t.fileMissing : t.versions(versions?.length ?? file.versions)}</p>
         </header>
         <div className="list">
           {versions && !versions.length && <p className="muted pad">{t.noVersions}</p>}
@@ -211,7 +259,7 @@ function VersionView({ backend, state, file, version, previous, all, act, setPan
     return () => { clearTimeout(wait); turn.current++; };
   }, [backend, version.id, against]);
 
-  const others = state.files.filter((f) => f.id !== file.id && f.latestId !== null);
+  const others = state.files.filter((f) => f.id !== file.id && f.kind === file.kind && f.latestId !== null);
   return (
     <main className="version">
       <header>
@@ -266,6 +314,8 @@ function Settings({ backend, state, act, ask, onClose }: { backend: Backend; sta
     <Dialog title={t.settings} onClose={onClose} wide>
       <label><input type="checkbox" checked={state.autostart} onChange={(e) => void act(() => backend.setAutostart(e.target.checked))} />{t.startAtLogin}</label>
       <button type="button" onClick={() => void act(() => backend.setPaused(!status.paused))}>{status.paused ? t.resume : t.pause}</button>
+      <KindChoice kinds={state.kinds} onChange={(kinds) => void act(() => backend.setKinds(kinds))} />
+      <p className="muted">{t.kindsHint}</p>
       <h3>{t.folders}</h3>
       <ul className="rows">
         {state.folders.map((f) => (
@@ -289,7 +339,7 @@ function Settings({ backend, state, act, ask, onClose }: { backend: Backend; sta
   );
 }
 
-/** Where the Excel panel connects, unless someone runs their own server. */
+/** Where the Office panel connects, unless someone runs their own server. */
 const PANEL_SERVER = 'sheetlog.stanleyowen.com';
 
 function PanelSettings({ backend, panel, act }: { backend: Backend; panel: PanelInfo | null; act: Act }) {

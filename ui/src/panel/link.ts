@@ -49,6 +49,8 @@ export class PanelLink {
   private socket: WebSocket | null = null;
   private keys: { send: Direction; receive: Direction } | null = null;
   private ours = new Uint8Array(16);
+  /** Greetings sent and not answered yet. */
+  private greeted = 0;
   private secret: CryptoKey | null = null;
   private partial: Uint8Array[] = [];
   // Sealing and opening are asynchronous, but the order of messages matters.
@@ -88,6 +90,7 @@ export class PanelLink {
     if (this.closed) return;
     const ws = new WebSocket(this.url);
     this.socket = ws;
+    this.greeted = 0;
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', role: 'panel', room }));
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
@@ -102,8 +105,11 @@ export class PanelLink {
   }
 
   private hello(): void {
+    // Sheetlog starts every connection with nothing open, so the panel has to ask for its file again.
+    this.set('connecting');
     this.drop('Sheetlog was disconnected. Try again in a moment.');
     crypto.getRandomValues(this.ours);
+    this.greeted++;
     this.socket?.send(new Uint8Array([HELLO, ...this.ours]));
   }
 
@@ -117,6 +123,11 @@ export class PanelLink {
     }
     const f = new Uint8Array(data);
     if (f[0] === WELCOME && f.length === 17) {
+      // Each greeting is answered once. A second answer would start the same keys over from the
+      // first message, so that old messages are accepted again and new ones could be read.
+      if (this.greeted === 0) throw new Error('unexpected greeting');
+      // An answer to an earlier greeting, which this one has replaced.
+      if (--this.greeted > 0) return;
       const salt = new Uint8Array(32);
       salt.set(this.ours); salt.set(f.subarray(1), 16);
       const key = async (info: string, use: KeyUsage) =>

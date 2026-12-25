@@ -1,10 +1,11 @@
-.notice { padding: 20px 16px; display: grid; gap: 14px; justify-items: start; }
+.notice { padding: 20px 16px; display: grid; gap: 14px; justify-items: start; align-content: start; }
 .notice h1 { font-size: 18px; }
 .notice form { display: grid; gap: 10px; width: 100%; justify-items: start; }
 .notice .problem { margin: 0; }
 .panel { display: flex; flex-direction: column; height: 100%; }
 .panel header { padding: 10px 14px 6px; }
 .panel header h1 { font-size: 15px; overflow-wrap: anywhere; line-height: 1.3; }
+.panel header h1 .icon { vertical-align: -3px; margin-right: 7px; }
 .timeline { flex: none; max-height: 34%; border-bottom: 1px solid var(--line); background: var(--side); }
 .timeline span small { margin-left: 6px; }
 .changes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -12,3 +13,4 @@
 .bar button { padding: 4px 9px; }
 .changes .inline { padding: 6px 14px; }
 .changes .problem { margin: 6px 14px; }
+.changes .reading { padding: 10px 8px 20px; }

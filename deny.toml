@@ -1,0 +1,19 @@
+# Checked by `cargo deny check advisories bans sources`, in CI and before a release.
+# Licenses are handled by scripts/notices.py.
+[graph]
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+[advisories]
+yanked = "deny"
+# Known security problems always fail. Libraries that are merely no longer maintained fail only
+# if Sheetlog uses them itself, not when Tauri does.
+unmaintained = "workspace"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+# Only the official registry, so nobody can slip in a library from somewhere else.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

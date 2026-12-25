@@ -141,3 +141,14 @@ test('drops connections that try to fill the server’s memory', async () => {
   for (let i = 0; i < 100 && c.ws.readyState === WebSocket.OPEN; i++) c.ws.send(Buffer.alloc(8), { fin: false });
   assert.equal(await c.closed, 1008);
 });
+
+test('the add-in covers Excel, Word and PowerPoint and may only read', async () => {
+  const xml = await (await fetch(`http://${base}/manifest.xml`)).text();
+  for (const h of ['Workbook', 'Document', 'Presentation']) {
+    assert.equal(xml.split(`<Host Name="${h}"/>`).length, 2);
+    assert.equal(xml.split(`<Host xsi:type="${h}">`).length, 2);
+  }
+  assert.match(xml, /<Permissions>ReadDocument<\/Permissions>/);
+  // Every id that is used is also defined.
+  for (const [, id] of xml.matchAll(/resid="(\w+)"/g)) assert.ok(xml.includes(`id="${id}"`), id);
+});

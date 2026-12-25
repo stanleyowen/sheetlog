@@ -49,7 +49,7 @@ pub fn start(app: AppHandle, mut history: History, woken: Receiver<()>) {
                     }
                     Err(e) => next.stopped = Some(e.to_string()),
                 }
-                next.low_disk = history.usage().is_ok_and(|u| u.free < LOW_DISK);
+                next.low_disk = history.free_space().is_ok_and(|free| free < LOW_DISK);
                 let news = {
                     let mut s = state.status();
                     next.paused = s.paused;
