@@ -23,11 +23,11 @@ Every save of your Excel, Word and PowerPoint files is kept. See what changed in
 <a href="https://sheetlog.stanleyowen.com/#film">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/film-still.webp" />
-    <img src="docs/film.webp" alt="Preview of the Sheetlog film: copies of a budget pile up, one file is left, each save is kept, and a formula that someone typed over is marked" width="900" />
+    <img src="docs/film.webp" alt="Preview of the Sheetlog film: copies of a budget pile up, one file is left and each save is kept. Then the changes in a spreadsheet, a Word contract and a PowerPoint pitch are marked" width="900" />
   </picture>
 </a>
 
-**[▶ Watch the 50-second film with sound](https://sheetlog.stanleyowen.com/#film)**
+**[▶ Watch the one-minute film with sound](https://sheetlog.stanleyowen.com/#film)**
 
 </div>
 
