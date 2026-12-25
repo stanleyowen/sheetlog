@@ -1,9 +1,10 @@
 //! Finds saved Office files by looking at folders regularly. File events would be quicker,
 //! but they are unreliable on network and USB drives, which is where this matters most.
+use crate::objects::{split, Objects};
 use crate::store::{plain_path, History};
 use crate::{Error, Result};
 use sheetlog_core::Kind;
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -227,6 +228,23 @@ fn read_stable(path: &Path) -> Result<(Vec<u8>, Stamp, sheetlog_core::Meta)> {
     }
 }
 
+/// Stores a file's contents, large ones in pieces.
+fn store(tx: &Transaction, objects: &Objects, hash: &str, data: &[u8]) -> Result<()> {
+    let pieces = split(data);
+    if pieces.is_empty() {
+        return objects.put(hash, data);
+    }
+    // Every piece is looked at even if this file was stored before: some may be gone after a crash.
+    tx.execute("DELETE FROM pieces WHERE whole = ?1", [hash])?;
+    let mut add = tx.prepare_cached("INSERT INTO pieces (whole, n, hash, size) VALUES (?1, ?2, ?3, ?4)")?;
+    for (n, piece) in pieces.into_iter().enumerate() {
+        let name = blake3::hash(piece).to_hex().to_string();
+        objects.put(&name, piece)?;
+        add.execute(params![hash, n as i64, name, piece.len() as i64])?;
+    }
+    Ok(())
+}
+
 /// Records the file's current contents. Returns false if they were already the latest version,
 /// and the size and time of what was read.
 pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashSet<&Path>) -> Result<(bool, Stamp)> {
@@ -278,7 +296,7 @@ pub(crate) fn capture(h: &mut History, folder: i64, path: &Path, present: &HashS
         tx.query_row("SELECT hash, saved_at FROM versions WHERE file_id = ?1 ORDER BY id DESC LIMIT 1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
     let new = last.as_ref().is_none_or(|l| l.0 != hash);
     if new {
-        h.objects.put(&hash, &data)?;
+        store(&tx, &h.objects, &hash, &data)?;
         // Copying an old file over a new one keeps its old date. The timeline shows when it happened.
         let now = chrono::Utc::now().timestamp_millis();
         let saved = at.mtime / 1_000_000;

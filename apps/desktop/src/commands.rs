@@ -2,8 +2,8 @@
 //! so it has no way to reach a file that isn't already in the history.
 use crate::{remote, watch, App};
 use serde::Serialize;
-use sheetlog_core::{diff_workbooks_with, preview_workbook, read_workbook, Diff};
-use sheetlog_history::{File, Folder, Usage, Version};
+use sheetlog_core::{compare_documents, read, Comparison};
+use sheetlog_history::{File, Folder, Kind, Usage, Version};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use tauri::ipc::Response;
@@ -23,12 +23,16 @@ fn text(e: impl std::fmt::Display) -> String {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Everything {
     folders: Vec<Folder>,
     files: Vec<File>,
     status: watch::Status,
     usage: Usage,
     autostart: bool,
+    kinds: Vec<Kind>,
+    /// False if this person started with Sheetlog 0.1.0 and hasn't been asked yet.
+    kinds_chosen: bool,
     panel: Option<remote::Info>,
 }
 
@@ -40,16 +44,32 @@ pub fn state(app: AppHandle, s: State<App>) -> Reply<Everything> {
         folders: h.folders().map_err(text)?,
         files: h.files().map_err(text)?,
         usage: h.usage().map_err(text)?,
+        kinds: h.kinds().map_err(text)?,
+        kinds_chosen: h.kinds_chosen().map_err(text)?,
         status,
         panel: remote::info(&app),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
     })
 }
 
+/// Which kinds of files to keep, from now on. Versions that were already kept stay.
+#[tauri::command(async)]
+pub fn set_kinds(app: AppHandle, s: State<App>, kinds: Vec<String>) -> Reply<()> {
+    let kinds: Vec<Kind> = Kind::ALL.into_iter().filter(|k| kinds.iter().any(|x| x == k.key())).collect();
+    if kinds.is_empty() {
+        return Err("Choose at least one kind of file.".into());
+    }
+    s.history().set_kinds(&kinds).map_err(text)?;
+    s.status().ready = false;
+    let _ = s.wake.send(());
+    watch::changed(&app);
+    Ok(())
+}
+
 /// Returns false if the person cancelled.
 #[tauri::command(async)]
 pub fn choose_folder(app: AppHandle, s: State<App>) -> Reply<bool> {
-    let Some(picked) = app.dialog().file().set_title("Choose a folder with spreadsheets").blocking_pick_folder() else {
+    let Some(picked) = app.dialog().file().set_title("Choose a folder with Office files").blocking_pick_folder() else {
         return Ok(false);
     };
     s.history().add_folder(&picked.into_path().map_err(text)?).map_err(text)?;
@@ -80,10 +100,14 @@ pub fn work(s: &App, old: Option<i64>, new: i64, stop: &dyn Fn() -> bool) -> Rep
     let load = |id: i64| {
         let h = s.history();
         let v = h.version(id).map_err(text)?;
-        Ok::<_, String>((h.contents(&v).map_err(text)?, v.hash))
+        let kind = Kind::of(&v.file_name).ok_or("This kind of file can’t be shown.")?;
+        Ok::<_, String>((h.contents(&v).map_err(text)?, v.hash, kind))
     };
-    let (new, new_hash) = load(new)?;
+    let (new, new_hash, kind) = load(new)?;
     let old = old.map(load).transpose()?;
+    if old.as_ref().is_some_and(|o| o.2 != kind) {
+        return Err("Only files of the same type can be compared.".into());
+    }
     let key = format!("{}:{new_hash}", old.as_ref().map_or("", |o| &o.1));
     let mut memory = s.compared.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(i) = memory.iter().position(|m| m.0 == key) {
@@ -92,13 +116,13 @@ pub fn work(s: &App, old: Option<i64>, new: i64, stop: &dyn Fn() -> bool) -> Rep
         return Ok(hit.1);
     }
     drop(memory);
-    let run = || -> Reply<Diff> {
-        let b = read_workbook(&new).map_err(text)?;
-        let Some((old, _)) = &old else { return Ok(preview_workbook(&b)) };
+    let run = || -> Reply<Comparison> {
+        let b = read(&new, kind).map_err(text)?;
         if stop() {
             return Err("cancelled".into());
         }
-        diff_workbooks_with(&read_workbook(old).map_err(text)?, &b, stop).map_err(|_| "cancelled".into())
+        let a = old.as_ref().map(|o| read(&o.0, kind)).transpose().map_err(text)?;
+        compare_documents(a.as_ref(), &b, stop).map_err(|_| "cancelled".into())
     };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run))
         .unwrap_or_else(|_| Err("Sheetlog couldn’t compare these versions. You can still restore them.".into()))?;

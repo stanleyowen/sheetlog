@@ -79,11 +79,17 @@ CREATE TABLE IF NOT EXISTS links (
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   source_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE, PRIMARY KEY (file_id, source_id));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pieces (
+  whole TEXT NOT NULL, n INTEGER NOT NULL, hash TEXT NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (whole, n)) WITHOUT ROWID;
 ";
 
 /// Raised whenever the tables change. Older histories are brought up to date when opened.
 const CURRENT: i64 = 2;
-const FROM_1: &str = "ALTER TABLE versions ADD COLUMN mark BLOB;";
+const FROM_1: &str = "
+ALTER TABLE versions ADD COLUMN mark BLOB;
+CREATE TABLE IF NOT EXISTS pieces (
+  whole TEXT NOT NULL, n INTEGER NOT NULL, hash TEXT NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (whole, n)) WITHOUT ROWID;
+";
 
 pub(crate) fn file_name(path: &str) -> String {
     Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
@@ -291,7 +297,9 @@ impl History {
     }
 
     pub fn contents(&self, v: &Version) -> Result<Vec<u8>> {
-        self.objects.get(&v.hash)
+        let mut q = self.db.prepare_cached("SELECT hash FROM pieces WHERE whole = ?1 ORDER BY n")?;
+        let pieces = q.query_map([&v.hash], |r| r.get(0))?.collect::<rusqlite::Result<Vec<String>>>()?;
+        self.objects.get(&v.hash, &pieces)
     }
 
     /// Named versions are never cleaned up.
@@ -361,7 +369,8 @@ impl History {
     pub(crate) fn sweep(&mut self) -> Result<()> {
         // Holding the write lock keeps a capture on another thread from being swept away.
         let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let used = tx.prepare("SELECT DISTINCT hash FROM versions")?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        tx.execute("DELETE FROM pieces WHERE whole NOT IN (SELECT hash FROM versions)", [])?;
+        let used = tx.prepare("SELECT hash FROM versions UNION SELECT hash FROM pieces")?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         self.objects.sweep(&used)?;
         tx.commit()?;
         Ok(())
@@ -369,8 +378,18 @@ impl History {
 
     pub fn usage(&self) -> Result<Usage> {
         let versions = self.db.query_row("SELECT count(*) FROM versions", [], |r| r.get(0))?;
-        let bytes = self.db.query_row("SELECT coalesce(sum(size), 0) FROM (SELECT size FROM versions GROUP BY hash)", [], |r| r.get(0))?;
-        Ok(Usage { versions, bytes, free: fs4::available_space(&self.dir)? })
+        // What is really on the disk: shared pieces count once.
+        let bytes = self.db.query_row(
+            "SELECT (SELECT coalesce(sum(size), 0) FROM (SELECT size FROM versions WHERE hash NOT IN (SELECT whole FROM pieces) GROUP BY hash))
+                  + (SELECT coalesce(sum(size), 0) FROM (SELECT size FROM pieces GROUP BY hash))",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(Usage { versions, bytes, free: self.free_space()? })
+    }
+
+    pub fn free_space(&self) -> Result<u64> {
+        Ok(fs4::available_space(&self.dir)?)
     }
 
     pub fn setting(&self, key: &str) -> Result<Option<String>> {

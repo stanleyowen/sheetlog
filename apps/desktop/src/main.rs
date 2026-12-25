@@ -85,6 +85,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::state,
             commands::choose_folder,
+            commands::set_kinds,
             commands::remove_folder,
             commands::timeline,
             commands::compare,

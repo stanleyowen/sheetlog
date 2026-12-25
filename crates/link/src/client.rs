@@ -1,4 +1,4 @@
-//! Keeps Sheetlog connected to the server and answers the Excel panels.
+//! Keeps Sheetlog connected to the server and answers the Office panels.
 use crate::crypto::{Code, Session, HELLO, REFUSED, SEALED, WELCOME};
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};

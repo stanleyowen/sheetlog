@@ -554,3 +554,64 @@ fn replace_refuses_when_open_in_word() {
         w.h.restore_replace(f.id, f.latest_id.unwrap()).unwrap();
     }
 }
+
+/// A presentation with a large video that never changes and a little text that does.
+fn deck(n: u32) -> Vec<u8> {
+    let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+    let video: Vec<u8> = std::iter::repeat_with(|| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed.to_le_bytes()
+    })
+    .take(9 << 17)
+    .flatten()
+    .collect();
+    let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    z.start_file("ppt/presentation.xml", o).unwrap();
+    write!(z, "<p>{}</p>", "text ".repeat(n as usize * 10)).unwrap();
+    z.start_file("ppt/media/media1.mp4", o).unwrap();
+    z.write_all(&video).unwrap();
+    z.finish().unwrap().into_inner()
+}
+
+#[test]
+fn unchanged_parts_of_large_files_are_stored_once() {
+    let mut w = World::new();
+    w.h.set_kinds(&Kind::ALL).unwrap();
+    let p = w.dir.join("a.pptx");
+    for n in 1..=4 {
+        fs::write(&p, deck(n)).unwrap();
+        assert_eq!(w.scan().new_versions, 1);
+    }
+    let f = w.only();
+    let v = w.h.timeline(f.id).unwrap();
+    for (v, n) in v.iter().zip([4, 3, 2, 1]) {
+        assert!(w.h.contents(v).unwrap() == deck(n), "version {n} comes back exactly");
+    }
+    let on_disk = |w: &World| -> u64 {
+        fs::read_dir(w.data.join("objects")).unwrap().flatten().flat_map(|d| fs::read_dir(d.path()).unwrap().flatten()).map(|f| f.metadata().unwrap().len()).sum()
+    };
+    let one = deck(1).len() as u64;
+    assert!(on_disk(&w) < one * 2, "four versions take {} for a file of {one}", on_disk(&w));
+    assert_eq!(w.h.usage().unwrap().bytes as u64, on_disk(&w));
+
+    // Cleaning up must not take pieces that other versions still need.
+    w.h.clean_up(v[0].saved_at + 800 * 86_400_000).unwrap();
+    let left = w.h.timeline(f.id).unwrap();
+    assert_eq!(left.len(), 1);
+    assert!(w.h.contents(&left[0]).unwrap() == deck(4));
+    assert_eq!(on_disk(&w), deck(4).len() as u64, "nothing is left behind");
+
+    // A lost piece is noticed, and stored again with the next save of the same contents.
+    let big = fs::read_dir(w.data.join("objects")).unwrap().flatten().flat_map(|d| fs::read_dir(d.path()).unwrap().flatten()).next().unwrap().path();
+    fs::remove_file(big).unwrap();
+    assert!(w.h.contents(&left[0]).unwrap_err().to_string().contains("missing"));
+    fs::write(w.dir.join("copy.pptx"), deck(4)).unwrap();
+    w.scan();
+    assert!(w.h.contents(&left[0]).unwrap() == deck(4));
+
+    w.h.forget_everything().unwrap();
+    assert_eq!(on_disk(&w), 0);
+}

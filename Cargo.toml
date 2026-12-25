@@ -11,8 +11,17 @@ license = "AGPL-3.0-only"
 lto = "thin"
 codegen-units = 1
 
-# The reader is slow to test without optimisation, and the limits tests feed it large inputs.
+# These are slow to test without optimisation, and the tests feed them large inputs.
 [profile.dev.package.sheetlog-core]
+opt-level = 3
+
+[profile.dev.package.similar]
+opt-level = 3
+
+[profile.dev.package.fastcdc]
+opt-level = 3
+
+[profile.dev.package.blake3]
 opt-level = 3
 
 [profile.dev.package.quick-xml]

@@ -1,4 +1,4 @@
-//! What the Excel panel may ask for, and turning its connection on and off.
+//! What the Office panel may ask for, and turning its connection on and off.
 //! It is off until someone connects it in Settings.
 use crate::{commands, show, watch, App};
 use serde::{Deserialize, Serialize};
@@ -147,7 +147,7 @@ struct Named {
 }
 
 fn read<T: serde::de::DeserializeOwned>(params: Value) -> Reply<T> {
-    serde_json::from_value(params).map_err(|_| "Sheetlog and its Excel panel don’t match. Update Sheetlog.".into())
+    serde_json::from_value(params).map_err(|_| "Sheetlog and its Office panel don’t match. Update Sheetlog.".into())
 }
 
 /// Files and versions are numbered in order, so a panel could simply try them all. It may only

@@ -1,9 +1,24 @@
-//! Saved file contents, named by their hash. Identical saves are stored once.
+//! Saved file contents, named by their hash. Identical saves are stored once, and so are the
+//! pictures and videos that stay the same from one save of a large file to the next.
 use crate::{told, Result};
 use std::collections::HashSet;
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+
+/// Smaller files are stored whole. Splitting them would save little and make more files.
+const SPLIT_ABOVE: usize = 4 << 20;
+const PIECE: (usize, usize, usize) = (256 << 10, 1 << 20, 4 << 20);
+
+/// Cuts a large file into pieces, or returns nothing if it should be stored whole. Where to cut
+/// depends only on the contents nearby, so a change in one place leaves the other pieces alone.
+pub fn split(data: &[u8]) -> Vec<&[u8]> {
+    if data.len() <= SPLIT_ABOVE {
+        return Vec::new();
+    }
+    let (min, usual, max) = PIECE;
+    fastcdc::v2020::FastCDC::new(data, min, usual, max).map(|c| &data[c.offset..c.offset + c.length]).collect()
+}
 
 pub struct Objects {
     dir: PathBuf,
@@ -58,13 +73,18 @@ impl Objects {
         Ok(())
     }
 
-    /// Reads a version back, checking that it is exactly what was saved.
-    pub fn get(&self, hash: &str) -> Result<Vec<u8>> {
-        let data = match fs::read(self.path(hash)) {
-            Ok(d) => d,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return told("This saved version is missing from Sheetlog’s storage."),
-            Err(e) => return Err(e.into()),
-        };
+    /// Reads a version back, checking that it is exactly what was saved. `pieces` is empty if it
+    /// was stored whole.
+    pub fn get(&self, hash: &str, pieces: &[String]) -> Result<Vec<u8>> {
+        let whole = [hash.to_string()];
+        let mut data = Vec::new();
+        for name in if pieces.is_empty() { &whole } else { pieces } {
+            match fs::File::open(self.path(name)).and_then(|mut f| f.read_to_end(&mut data)) {
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return told("This saved version is missing from Sheetlog’s storage."),
+                Err(e) => return Err(e.into()),
+            }
+        }
         if blake3::hash(&data).to_hex().as_str() != hash {
             return told("This saved version is damaged, so it can’t be used.");
         }

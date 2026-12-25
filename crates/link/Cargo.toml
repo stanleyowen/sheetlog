@@ -3,7 +3,7 @@ name = "sheetlog-link"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The encrypted connection between Sheetlog and its Excel panel."
+description = "The encrypted connection between Sheetlog and its Office panel."
 
 [lints.rust]
 unsafe_code = "forbid"

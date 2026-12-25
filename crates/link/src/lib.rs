@@ -1,4 +1,4 @@
-//! The encrypted connection between Sheetlog and its Excel panel.
+//! The encrypted connection between Sheetlog and its Office panel.
 //!
 //! Both sides know a private code. The server in between only learns an identifier derived from
 //! it, and passes on messages it can't read, change or replay.

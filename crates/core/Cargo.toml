@@ -3,7 +3,7 @@ name = "sheetlog-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Reads and compares Excel workbooks. No disk or network access."
+description = "Reads and compares Excel, Word and PowerPoint files. No disk or network access."
 
 [lints.rust]
 unsafe_code = "forbid"
