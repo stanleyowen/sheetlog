@@ -1,12 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { Cell, Comparison, Counts, Sheet, SheetRow } from './backend';
-import { summarize, t } from './strings';
+import type { Cell, Comparison, Counts, Sheet, SheetRow, Workbook } from './backend';
+import { DocumentView } from './Blocks';
+import { SlidesView } from './Slides';
+import { summarize, summarizeSlides, summarizeText, t, warning } from './strings';
 
 const ROW = 30;
 const MARK = { changed: '●', added: '+', removed: '−', moved: '↕', same: '' } as const;
 const QUIET = new Set(['recalc', 'renumber']);
 
-export function totals(c: Comparison): string[] {
+function totals(c: Comparison): string[] {
+  if ('blocks' in c) return summarizeText(c.counts);
+  if ('slides' in c) return summarizeSlides(c.counts);
   const sum = {} as Counts;
   for (const s of c.sheets) for (const [k, v] of Object.entries(s.counts ?? {})) sum[k as keyof Counts] = (sum[k as keyof Counts] ?? 0) + v;
   const out = summarize(sum);
@@ -18,14 +22,38 @@ export function totals(c: Comparison): string[] {
   return out;
 }
 
-/** The answer in words, then the cells. Used for both comparing and just looking. */
-export function Compare({ data, viewing, onCell }: { data: Comparison; viewing: boolean; onCell?: (sheet: string, cell: string) => void }) {
+/** Shows a place in the open file. Only the panel inside Office can. */
+export interface Go { cell?: (sheet: string, cell: string) => void; slide?: (id: number) => void }
+
+/** The answer in words, then what deserves a second look, then the changes themselves. */
+export function Compare({ data, viewing, go }: { data: Comparison; viewing: boolean; go?: Go }) {
+  const summary = useMemo(() => (viewing ? [] : totals(data)), [data, viewing]);
+  const none = 'blocks' in data ? t.noTextChanges : 'slides' in data ? t.noSlideChanges : t.noChanges;
+  return (
+    <div className="compare">
+      {!viewing && (
+        <div className="summary" role="status">
+          {summary.length ? <ul>{summary.map((s) => <li key={s}>{s}</li>)}</ul> : <p>{none}</p>}
+        </div>
+      )}
+      {!!data.warnings?.length && (
+        <ul className="alerts">
+          {data.warnings.map((w, i) => <li key={i} className={w.type === 'tracked' || w.type === 'comments' ? 'mild' : ''}><span aria-hidden="true">{w.type === 'tracked' || w.type === 'comments' ? 'i' : '⚠'}</span>{warning(w)}</li>)}
+        </ul>
+      )}
+      {'blocks' in data ? (data.blocks.length > 0 && <DocumentView places={data.blocks} truncated={data.truncated} />)
+        : 'slides' in data ? <SlidesView slides={data.slides} viewing={viewing} truncated={data.truncated} onSlide={go?.slide} />
+          : <Sheets data={data} viewing={viewing} onCell={go?.cell} />}
+    </div>
+  );
+}
+
+function Sheets({ data, viewing, onCell }: { data: Workbook; viewing: boolean; onCell?: Go['cell'] }) {
   const first = Math.max(0, data.sheets.findIndex((s) => s.status !== 'same'));
   const [index, setIndex] = useState(first);
   const [target, setTarget] = useState<string | null>(null);
   const [quiet, setQuiet] = useState(false);
   useEffect(() => { setIndex(first); setTarget(null); }, [data, first]);
-  const summary = useMemo(() => (viewing ? [] : totals(data)), [data, viewing]);
   const sheet = data.sheets[index] ?? data.sheets[0];
   const alerts = data.sheets.flatMap((s, i) => (s.highlights ?? []).map((h) => ({ ...h, i, sheet: s.name })));
   if (!sheet) return null;
@@ -33,12 +61,7 @@ export function Compare({ data, viewing, onCell }: { data: Comparison; viewing: 
   const many = data.sheets.length > 1;
 
   return (
-    <div className="compare">
-      {!viewing && (
-        <div className="summary" role="status">
-          {summary.length ? <ul>{summary.map((s) => <li key={s}>{s}</li>)}</ul> : <p>{t.noChanges}</p>}
-        </div>
-      )}
+    <>
       {alerts.length > 0 && (
         <ul className="alerts">
           {alerts.map((a) => (
@@ -65,7 +88,7 @@ export function Compare({ data, viewing, onCell }: { data: Comparison; viewing: 
         )}
       </div>
       <Grid key={index} sheet={sheet} target={target} quiet={quiet} viewing={viewing} onCell={onCell && ((cell) => onCell(sheet.name, cell))} />
-    </div>
+    </>
   );
 }
 

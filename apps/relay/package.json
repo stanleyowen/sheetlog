@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Hosts the Excel panel and passes encrypted messages between it and Sheetlog. Stores nothing.",
+  "description": "Hosts the Office panel and passes encrypted messages between it and Sheetlog. Stores nothing.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"

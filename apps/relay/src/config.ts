@@ -22,7 +22,7 @@ function int(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const url = new URL(env.PUBLIC_URL || 'http://localhost:8788');
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  if (url.protocol !== 'https:' && !local) throw new Error('PUBLIC_URL must start with https:// (Excel requires it)');
+  if (url.protocol !== 'https:' && !local) throw new Error('PUBLIC_URL must start with https:// (Office requires it)');
   if (env.NODE_ENV === 'production' && !env.PUBLIC_URL) throw new Error('PUBLIC_URL is required, e.g. https://sheetlog.example.com');
   if (url.pathname !== '/' || url.search || url.hash) throw new Error('PUBLIC_URL must not contain a path');
   return {

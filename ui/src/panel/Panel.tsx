@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Comparison, FileInfo, Version } from '../backend';
 import { Compare } from '../Compare';
 import { clock, crowded, day, moment, p, t } from '../strings';
-import { selectCell, workbookPath } from './excel';
+import { FileIcon } from '../FileIcon';
+import { filePath, selectCell, selectSlide } from './office';
 import { PanelLink, parseCode, type LinkState } from './link';
 
 const KEY = 'sheetlog-code';
@@ -66,7 +67,7 @@ function Versions({ link }: { link: PanelLink }) {
   const look = useCallback(async () => {
     const mine = ++turn.current;
     try {
-      const path = await workbookPath();
+      const path = await filePath();
       const next: Now = !path ? { kind: 'unsaved' } : /^https?:/i.test(path) ? { kind: 'cloud' }
         : { kind: 'file', ...await link.request<Answer>('file', { path }) };
       if (mine === turn.current) { setNow(next); setError(''); }
@@ -96,7 +97,7 @@ function Versions({ link }: { link: PanelLink }) {
   return (
     <main className="panel">
       <header>
-        <h1 title={file.path}>{file.name}</h1>
+        <h1 title={file.path}><FileIcon kind={file.kind} named />{file.name}</h1>
         {now.paused && <p className="status warn">{p.paused}</p>}
         {error && <p className="problem" role="alert">{error}</p>}
       </header>
@@ -148,7 +149,7 @@ function Changes({ link, file, version, previous, all, latest, openApp }: { link
       )}
       {note && <p className={note.bad ? 'problem' : 'note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
       <p className="note">{previous ? `${t.compareWith} ${moment(previous.savedAt, crowded(previous.savedAt, all))}` : t.firstVersion}</p>
-      {data ? <Compare data={data} viewing={old === null} onCell={latest ? (sheet, cell) => void selectCell(sheet, cell) : undefined} /> : !note?.bad && <p className="note" role="status">{t.comparing}</p>}
+      {data ? <Compare data={data} viewing={old === null} go={latest ? { cell: selectCell, slide: selectSlide } : undefined} /> : !note?.bad && <p className="note" role="status">{t.comparing}</p>}
     </section>
   );
 }

@@ -60,7 +60,7 @@ function headers(config: Config): Record<string, string> {
     'Content-Security-Policy': [
       "default-src 'none'", "script-src 'self' https://appsforoffice.microsoft.com", "style-src 'self'", "img-src 'self' data:",
       `connect-src 'self' ${socket}`, "base-uri 'none'", "form-action 'none'",
-      // Excel on the web shows add-ins inside a frame. The desktop versions don't.
+      // Office on the web shows add-ins inside a frame. The desktop versions don't.
       'frame-ancestors https://*.officeapps.live.com https://*.office.com https://*.cloud.microsoft',
     ].join('; '),
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
